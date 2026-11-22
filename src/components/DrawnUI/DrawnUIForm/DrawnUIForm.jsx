@@ -54,6 +54,7 @@ const DrawnUIForm = ({
   const [savedObject, setSavedObject] = React.useState(null);
   const [proofLoading, setProofLoading] = React.useState(false);
   const [pendingUploads, setPendingUploads] = React.useState(0);
+  const [values, setValues] = React.useState({});
   const { data: state } = useStore();
   const auth = useStore((s) => s.auth);
 
@@ -134,6 +135,7 @@ const DrawnUIForm = ({
       return;
     }
     const corrected = correctArrayKeyLengths(formValues);
+    setValues(corrected);
     if (isEditMode || isEditMapToForm) {
       await editObject(corrected);
     } else {
@@ -367,6 +369,7 @@ const DrawnUIForm = ({
         )}
         {abstractParameters && parseParameters(abstractParameters)}
       </form>
+      <pre>{JSON.stringify(values, null, 4)}</pre>
     </>
   );
 };
