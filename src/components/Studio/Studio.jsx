@@ -355,7 +355,7 @@ const Studio = (props) => {
   );
 
   // Author-defined tabs for this book (see docs/2026-11-28/CUSTOM_BOOK_TABS_PLAN.md)
-  const { customTabs } = useCustomTabs(bookId);
+  const { customTabs, updateTab, deleteTab, moveTab } = useCustomTabs(bookId);
 
   const {
     leftColumns,
@@ -403,6 +403,22 @@ const Studio = (props) => {
       });
     },
     [openModal, bookId, openColumnWhenReady]
+  );
+
+  // Edit/move/hide/delete from a custom tab's "⋮" menu (authors only)
+  const customTabActions = React.useMemo(
+    () => ({
+      onEdit: (tab) => openModal("custom-tab", { bookId, tab }),
+      onMove: (tab, direction) => moveTab(tab._id, direction),
+      onToggleReader: (tab) =>
+        updateTab(tab._id, {
+          modes: tab.modes.includes("reader")
+            ? tab.modes.filter((mode) => mode !== "reader")
+            : [...tab.modes, "reader"],
+        }),
+      onDelete: (tab) => deleteTab(tab._id),
+    }),
+    [openModal, bookId, moveTab, updateTab, deleteTab]
   );
 
   // ============ EFFECTS ============
@@ -518,6 +534,9 @@ const Studio = (props) => {
         activeRightTab={activeRightTab}
         setActiveRightTab={setActiveRightTab}
         onAddTab={isReaderMode || !bookId ? undefined : onAddTab}
+        customTabActions={
+          isReaderMode || !bookId ? undefined : customTabActions
+        }
         areasProperties={areasProperties}
         setAreasProperties={setAreasProperties}
         activePageIndex={activePageIndex}

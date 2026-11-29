@@ -34,7 +34,8 @@ export const buildCustomTabColumn = (
         // Remount when switching between custom tabs so state never leaks
         key={tab.key}
         chapterId={chapterId}
-        tab={{ name: tab.key, label: tab.label.en }}
+        // label stays { en, ar }; List resolves it with the current language
+        tab={{ name: tab.key, label: tab.label }}
         contentType={tab.contentType}
         fetchItems={() => getCustomTabItems(chapterId, tab._id)}
         saveItems={(items) => saveCustomTabItems(chapterId, tab, items)}

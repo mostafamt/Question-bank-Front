@@ -22,10 +22,12 @@ import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
 import AddIcon from "@mui/icons-material/Add";
 
 import PanelSheet from "./PanelSheet";
+import CustomTabMenu from "../../Book/CustomTabMenu/CustomTabMenu";
 import useMinimizeOnNavigate from "../hooks/useMinimizeOnNavigate";
 import { getColumnIcon } from "../../../utils/book-icons";
 import { getTabLabel } from "../../../utils/tabFiltering";
 import { useStore } from "../../../store/store";
+import { useCustomTabsText } from "../../../utils/customTabs.i18n";
 
 // Styled via sx: MUI's own styles are injected after CSS modules and would
 // win (e.g. the action's 80px min-width overflows 5 tabs on a 375px phone).
@@ -108,8 +110,11 @@ const StudioMobileTabBar = ({
   navigationKey,
   // Authors only: (position, onCreated) => void; adds "Add tab" under "More"
   onAddTab,
+  // Authors only: edit/move/hide/delete for custom tabs (CustomTabMenu)
+  customTabActions,
 }) => {
   const language = useStore((s) => s.language);
+  const { t } = useCustomTabsText();
   const [openTab, setOpenTab] = React.useState(null); // { side, id } | null
   const [sheetOpen, setSheetOpen] = React.useState(false);
   const [moreAnchor, setMoreAnchor] = React.useState(null);
@@ -260,7 +265,7 @@ const StudioMobileTabBar = ({
             <ListItemIcon>
               <AddIcon color="primary" />
             </ListItemIcon>
-            <ListItemText>Add tab</ListItemText>
+            <ListItemText>{t("addTab")}</ListItemText>
           </MenuItem>
         )}
       </Menu>
@@ -271,6 +276,16 @@ const StudioMobileTabBar = ({
         title={openColumn ? getTabLabel(openColumn.label, language) : ""}
         onMinimize={() => setSheetOpen(false)}
         onClose={onClosePanel}
+        actions={
+          openTab && (
+            <CustomTabMenu
+              column={openColumn}
+              columns={openTab.side === "left" ? leftColumns : rightColumns}
+              actions={customTabActions}
+              onBeforeDelete={onClosePanel}
+            />
+          )
+        }
       >
         {openTabStillActive && openColumn?.component}
       </PanelSheet>

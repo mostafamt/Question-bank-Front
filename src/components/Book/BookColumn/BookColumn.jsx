@@ -1,14 +1,19 @@
 import React from "react";
 import { IconButton, Tooltip } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
+import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
+import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import BookColumnHeader from "../BookColumnHeader/BookColumnHeader";
+import CustomTabMenu from "../CustomTabMenu/CustomTabMenu";
 import PanelSheet from "../../Studio/components/PanelSheet";
 import useMinimizeOnNavigate from "../../Studio/hooks/useMinimizeOnNavigate";
 import useBreakpoint from "../../../hooks/useBreakpoint";
+import useScrollEdges from "../../../hooks/useScrollEdges";
 import { getColumnIcon } from "../../../utils/book-icons";
 import { getTabLabel } from "../../../utils/tabFiltering";
 import { useStore } from "../../../store/store";
 import { MAX_CUSTOM_TABS_PER_SIDE } from "../../../services/customTabs.api";
+import { useCustomTabsText } from "../../../utils/customTabs.i18n";
 
 import styles from "./bookColumn.module.scss";
 
@@ -24,6 +29,8 @@ const BookColumn = (props) => {
     navigationKey,
     // Authors only: (position, onCreated) => void, shows the "+" add tab button
     onAddTab,
+    // Authors only: edit/move/hide/delete for custom tabs (CustomTabMenu)
+    customTabActions,
   } = props;
   const language = useStore((s) => s.language);
   const { isDesktop } = useBreakpoint();
@@ -31,12 +38,25 @@ const BookColumn = (props) => {
 
   useMinimizeOnNavigate(navigationKey, () => setDrawerOpen(false));
 
+  // Collapsed tab list: arrows + fades when there are more tabs out of view
+  const {
+    ref: tabsScrollerRef,
+    canScrollUp,
+    canScrollDown,
+    scrollByPage,
+  } = useScrollEdges();
+
+  const { t, isRtl } = useCustomTabsText();
+  // Tooltips point toward the editor. MUI doesn't flip `placement` in RTL,
+  // where the "left" column is drawn on the right.
+  const tooltipPlacement = (side === "left") !== isRtl ? "right" : "left";
+
   const isSideFull =
     COLUMNS.filter((column) => column.isCustom).length >=
     MAX_CUSTOM_TABS_PER_SIDE;
   const addTabTitle = isSideFull
-    ? `This panel already has ${MAX_CUSTOM_TABS_PER_SIDE} custom tabs`
-    : "Add tab";
+    ? t("sideFull", { max: MAX_CUSTOM_TABS_PER_SIDE })
+    : t("addTab");
 
   const onChangeActiveTab = (tab) => {
     setActiveTab(tab);
@@ -67,7 +87,7 @@ const BookColumn = (props) => {
             <Tooltip
               key={column.id}
               title={label}
-              placement={side === "left" ? "right" : "left"}
+              placement={tooltipPlacement}
             >
               <IconButton
                 aria-label={label}
@@ -84,12 +104,12 @@ const BookColumn = (props) => {
         {onAddTab && (
           <Tooltip
             title={addTabTitle}
-            placement={side === "left" ? "right" : "left"}
+            placement={tooltipPlacement}
           >
             {/* span: a disabled button fires no events for the Tooltip */}
             <span>
               <IconButton
-                aria-label="Add tab"
+                aria-label={t("addTab")}
                 color="primary"
                 disabled={isSideFull}
                 className={styles["add-tab-rail"]}
@@ -110,6 +130,17 @@ const BookColumn = (props) => {
             setDrawerOpen(false);
             onChangeActiveTab("");
           }}
+          actions={
+            <CustomTabMenu
+              column={activeColumn}
+              columns={COLUMNS}
+              actions={customTabActions}
+              onBeforeDelete={() => {
+                setDrawerOpen(false);
+                onChangeActiveTab("");
+              }}
+            />
+          }
         >
           {activeColumn?.component}
         </PanelSheet>
@@ -126,6 +157,14 @@ const BookColumn = (props) => {
             <BookColumnHeader
               columnName={getTabLabel(column.label, language)}
               close={() => onChangeActiveTab("")}
+              actions={
+                <CustomTabMenu
+                  column={column}
+                  columns={COLUMNS}
+                  actions={customTabActions}
+                  onBeforeDelete={() => onChangeActiveTab("")}
+                />
+              }
             />
             {column.component}
           </div>
@@ -134,37 +173,70 @@ const BookColumn = (props) => {
     });
   } else {
     content = (
-      <div className={styles["tabs"]}>
-        {COLUMNS.map((column) => {
-          const IconComponent = getColumnIcon(column.id, column.meta?.icon);
-          return (
-            <button key={column.id} onClick={() => onChangeActiveTab(column)}>
-              <span>{getTabLabel(column.label, language)}</span>
-              <IconComponent />
-            </button>
-          );
-        })}
-        {onAddTab && (
-          <Tooltip title={addTabTitle} placement={side === "left" ? "right" : "left"}>
-            <span>
-              <button
-                type="button"
-                className={styles["add-tab"]}
-                aria-label="Add tab"
-                disabled={isSideFull}
-                // Opening the column resizes the editor, so re-measure the
-                // page areas after the new tab has opened
-                onClick={() =>
-                  onAddTab(side, () => setTimeout(() => onImageLoad(), 100))
-                }
+      <>
+        <div ref={tabsScrollerRef} className={styles["tabs-scroller"]}>
+          <div className={styles["tabs"]}>
+            {COLUMNS.map((column) => {
+              const IconComponent = getColumnIcon(column.id, column.meta?.icon);
+              return (
+                <button
+                  key={column.id}
+                  onClick={() => onChangeActiveTab(column)}
+                >
+                  <span>{getTabLabel(column.label, language)}</span>
+                  <IconComponent />
+                </button>
+              );
+            })}
+            {onAddTab && (
+              <Tooltip
+                title={addTabTitle}
+                placement={tooltipPlacement}
               >
-                <span>Add tab</span>
-                <AddIcon />
-              </button>
-            </span>
-          </Tooltip>
+                <span>
+                  <button
+                    type="button"
+                    className={styles["add-tab"]}
+                    aria-label={t("addTab")}
+                    disabled={isSideFull}
+                    // Opening the column resizes the editor, so re-measure the
+                    // page areas after the new tab has opened
+                    onClick={() =>
+                      onAddTab(side, () => setTimeout(() => onImageLoad(), 100))
+                    }
+                  >
+                    <span>{t("addTab")}</span>
+                    <AddIcon />
+                  </button>
+                </span>
+              </Tooltip>
+            )}
+          </div>
+        </div>
+        {/* Overlaid on a fade so they take no space; shown only when needed */}
+        {canScrollUp && (
+          <div className={`${styles["scroll-hint"]} ${styles.top}`}>
+            <IconButton
+              size="small"
+              aria-label={t("scrollUp")}
+              onClick={() => scrollByPage(-1)}
+            >
+              <KeyboardArrowUpIcon fontSize="small" />
+            </IconButton>
+          </div>
         )}
-      </div>
+        {canScrollDown && (
+          <div className={`${styles["scroll-hint"]} ${styles.bottom}`}>
+            <IconButton
+              size="small"
+              aria-label={t("scrollDown")}
+              onClick={() => scrollByPage(1)}
+            >
+              <KeyboardArrowDownIcon fontSize="small" />
+            </IconButton>
+          </div>
+        )}
+      </>
     );
   }
 
@@ -176,9 +248,9 @@ const BookColumn = (props) => {
       style={
         activeTab
           ? { flex: `0 0 ${20}%` }
-          : // Collapsed: the tab list scrolls vertically when it's taller
-            // than the column
-            { flex: `0 0 2.6%`, overflowX: "hidden", overflowY: "auto" }
+          : // Collapsed: the inner .tabs-scroller scrolls; the column stays
+            // fixed so the scroll arrows can sit over its edges
+            { flex: `0 0 2.6%`, overflow: "hidden" }
       }
     >
       {content}

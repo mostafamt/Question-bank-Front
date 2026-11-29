@@ -13,6 +13,7 @@
 
 import { toast } from "react-toastify";
 import { default as axios2 } from "../axios";
+import { tCustomTabs } from "../utils/customTabs.i18n";
 import {
   mockGetCustomTabs,
   mockCreateCustomTab,
@@ -61,7 +62,7 @@ export const createCustomTab = async (bookId, body) => {
     const tab = USE_CUSTOM_TABS_MOCK
       ? await mockCreateCustomTab(bookId, body)
       : (await axios2.post(`/books/${bookId}/custom-tabs`, body)).data;
-    toast.success("Tab added");
+    toast.success(tCustomTabs("tabAdded"));
     return tab;
   } catch (error) {
     showError(error);
@@ -75,7 +76,7 @@ export const updateCustomTab = async (bookId, tabId, patch) => {
       ? await mockUpdateCustomTab(bookId, tabId, patch)
       : (await axios2.patch(`/books/${bookId}/custom-tabs/${tabId}`, patch))
           .data;
-    toast.success("Tab updated");
+    toast.success(tCustomTabs("tabUpdated"));
     return tab;
   } catch (error) {
     showError(error);
@@ -107,7 +108,7 @@ export const deleteCustomTab = async (bookId, tabId) => {
     } else {
       await axios2.delete(`/books/${bookId}/custom-tabs/${tabId}`);
     }
-    toast.success("Tab deleted");
+    toast.success(tCustomTabs("tabDeleted"));
     return true;
   } catch (error) {
     showError(error);
@@ -168,7 +169,10 @@ export const saveCustomTabItems = async (chapterId, tab, items) => {
             toCustomTabItemsBody(tab.contentType, items)
           )
         ).data;
-    toast.success(data?.message);
+    // The mock's message stands in for the server's; show ours, translated
+    toast.success(
+      USE_CUSTOM_TABS_MOCK ? tCustomTabs("tabContentSaved") : data?.message
+    );
     return data;
   } catch (error) {
     showError(error);

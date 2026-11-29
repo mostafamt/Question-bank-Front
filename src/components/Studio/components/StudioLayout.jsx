@@ -36,6 +36,8 @@ const StudioLayout = React.forwardRef(
 
       // (position, onCreated) => void; authors only, adds a custom tab
       onAddTab,
+      // Authors only: edit/move/hide/delete custom tabs (CustomTabMenu)
+      customTabActions,
 
       // Editor props
       areasProperties,
@@ -137,6 +139,7 @@ const StudioLayout = React.forwardRef(
             onImageLoad={onImageLoad}
             navigationKey={navigationKey}
             onAddTab={onAddTab}
+            customTabActions={customTabActions}
           />
         </div>
       );
@@ -155,6 +158,7 @@ const StudioLayout = React.forwardRef(
           side="left"
           navigationKey={navigationKey}
           onAddTab={onAddTab}
+          customTabActions={customTabActions}
         />
 
         {/* Main Editor */}
@@ -171,6 +175,7 @@ const StudioLayout = React.forwardRef(
           side="right"
           navigationKey={navigationKey}
           onAddTab={onAddTab}
+          customTabActions={customTabActions}
         />
       </div>
     );

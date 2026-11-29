@@ -39,9 +39,19 @@ const SHEET_BOTTOM_SX = {
  * @param {string} props.title - Panel name
  * @param {Function} props.onMinimize - Hide the sheet, keep the tab active
  * @param {Function} props.onClose - Hide the sheet and clear the tab
+ * @param {React.ReactNode} [props.actions] - Extra header controls before
+ *   minimize (e.g. CustomTabMenu)
  * @param {React.ReactNode} props.children - Panel content
  */
-const PanelSheet = ({ open, anchor, title, onMinimize, onClose, children }) => {
+const PanelSheet = ({
+  open,
+  anchor,
+  title,
+  onMinimize,
+  onClose,
+  actions,
+  children,
+}) => {
   const isBottom = anchor === "bottom";
   // Studio also runs inside a Bootstrap modal (SubObjectModal). Bootstrap
   // pulls focus back into the modal, which would fight the drawer's own
@@ -71,7 +81,8 @@ const PanelSheet = ({ open, anchor, title, onMinimize, onClose, children }) => {
           <Typography variant="subtitle1" component="h2" noWrap>
             {title}
           </Typography>
-          <Box sx={{ display: "flex", flex: "none" }}>
+          <Box sx={{ display: "flex", flex: "none", alignItems: "center" }}>
+            {actions}
             <Tooltip title="Minimize panel">
               <IconButton aria-label="Minimize panel" onClick={onMinimize}>
                 <MinimizeIcon />

@@ -42,47 +42,44 @@ import {
   MAX_CUSTOM_TABS_PER_SIDE,
   MAX_CUSTOM_TAB_LABEL_LENGTH,
 } from "../../../services/customTabs.api";
+import { useCustomTabsText } from "../../../utils/customTabs.i18n";
 
+// label: key in customTabs.i18n
 const CONTENT_TYPE_OPTIONS = [
-  { value: "objects", label: "Objects (like Recalls)" },
-  { value: "mixed", label: "Mixed: text, links, files, objects (like Enriching Content)" },
+  { value: "objects", label: "contentObjects" },
+  { value: "mixed", label: "contentMixed" },
 ];
 
 const POSITION_OPTIONS = [
-  { value: "left", label: "Left panel" },
-  { value: "right", label: "Right panel" },
+  { value: "left", label: "leftPanel" },
+  { value: "right", label: "rightPanel" },
 ];
 
-// otherLabelsRef: read at validation time, so labels that load after the
-// dialog opens are still checked
-const buildSchema = (otherLabelsRef) =>
-  yup.object({
+// Refs are read at validation time: labels that load after the dialog opens
+// are still checked, and messages follow a language switch
+const buildSchema = (otherLabelsRef, tRef) => {
+  const maxMessage = () =>
+    tRef.current("errLabelMax", { max: MAX_CUSTOM_TAB_LABEL_LENGTH });
+
+  return yup.object({
     labelEn: yup
       .string()
       .trim()
-      .required("English label is required")
-      .max(
-        MAX_CUSTOM_TAB_LABEL_LENGTH,
-        `Label must be ${MAX_CUSTOM_TAB_LABEL_LENGTH} characters or less`
-      )
+      .required(() => tRef.current("errLabelRequired"))
+      .max(MAX_CUSTOM_TAB_LABEL_LENGTH, maxMessage)
       .test(
         "unique",
-        "A tab with this name already exists in this book",
+        () => tRef.current("errLabelDuplicate"),
         (value) =>
           !otherLabelsRef.current.includes((value || "").trim().toLowerCase())
       ),
-    labelAr: yup
-      .string()
-      .trim()
-      .max(
-        MAX_CUSTOM_TAB_LABEL_LENGTH,
-        `Label must be ${MAX_CUSTOM_TAB_LABEL_LENGTH} characters or less`
-      ),
+    labelAr: yup.string().trim().max(MAX_CUSTOM_TAB_LABEL_LENGTH, maxMessage),
     icon: yup.string().required(),
     contentType: yup.string().oneOf(CONTENT_TYPE_OPTIONS.map((o) => o.value)),
     position: yup.string().oneOf(POSITION_OPTIONS.map((o) => o.value)),
     showInReader: yup.boolean(),
   });
+};
 
 /**
  * @param {Object} props
@@ -104,20 +101,23 @@ const CustomTabModal = ({
 }) => {
   const isEdit = Boolean(tab);
   const { customTabs, createTab, updateTab } = useCustomTabs(bookId);
+  const { t } = useCustomTabsText();
 
   const otherLabels = React.useMemo(
     () =>
       customTabs
-        .filter((t) => t._id !== tab?._id)
-        .map((t) => t.label.en.toLowerCase()),
+        .filter((other) => other._id !== tab?._id)
+        .map((other) => other.label.en.toLowerCase()),
     [customTabs, tab]
   );
   const otherLabelsRef = React.useRef(otherLabels);
   otherLabelsRef.current = otherLabels;
-  const [schema] = React.useState(() => buildSchema(otherLabelsRef));
+  const tRef = React.useRef(t);
+  tRef.current = t;
+  const [schema] = React.useState(() => buildSchema(otherLabelsRef, tRef));
 
   const sideCount = (side) =>
-    customTabs.filter((t) => t.position === side).length;
+    customTabs.filter((other) => other.position === side).length;
   const isSideFull = (side) => sideCount(side) >= MAX_CUSTOM_TABS_PER_SIDE;
 
   const defaultPosition =
@@ -181,11 +181,11 @@ const CustomTabModal = ({
             alignItems: "center",
           }}
         >
-          {isEdit ? "Edit Tab" : "Add Tab"}
-          <Tooltip title="Close">
+          {isEdit ? t("editTitle") : t("addTitle")}
+          <Tooltip title={t("close")}>
             <span>
               <IconButton
-                aria-label="Close"
+                aria-label={t("close")}
                 onClick={handleCloseModal}
                 disabled={isSubmitting}
               >
@@ -203,14 +203,18 @@ const CustomTabModal = ({
               render={({ field }) => (
                 <TextField
                   {...field}
-                  label="Label (English)"
+                  label={t("labelEn")}
                   required
                   autoFocus
                   fullWidth
                   disabled={isSubmitting}
                   error={Boolean(errors.labelEn)}
                   helperText={errors.labelEn?.message}
-                  inputProps={{ maxLength: MAX_CUSTOM_TAB_LABEL_LENGTH }}
+                  // English stays left-to-right in the Arabic UI
+                  inputProps={{
+                    dir: "ltr",
+                    maxLength: MAX_CUSTOM_TAB_LABEL_LENGTH,
+                  }}
                 />
               )}
             />
@@ -220,13 +224,13 @@ const CustomTabModal = ({
               render={({ field }) => (
                 <TextField
                   {...field}
-                  label="Label (Arabic)"
+                  label={t("labelAr")}
                   fullWidth
                   disabled={isSubmitting}
                   error={Boolean(errors.labelAr)}
                   helperText={
                     errors.labelAr?.message ||
-                    "Optional. The English label is used when empty."
+                    t("labelArHelp")
                   }
                   inputProps={{
                     dir: "rtl",
@@ -237,7 +241,7 @@ const CustomTabModal = ({
             />
 
             <FormControl>
-              <FormLabel id="custom-tab-icon-label">Icon</FormLabel>
+              <FormLabel id="custom-tab-icon-label">{t("icon")}</FormLabel>
               <Controller
                 name="icon"
                 control={control}
@@ -251,19 +255,17 @@ const CustomTabModal = ({
                     disabled={isSubmitting}
                     sx={{ flexWrap: "wrap", mt: 1 }}
                   >
-                    {Object.entries(CUSTOM_TAB_ICONS).map(
-                      ([key, { Icon, label }]) => (
-                        <ToggleButton
-                          key={key}
-                          value={key}
-                          aria-label={label}
-                          title={label}
-                          color="primary"
-                        >
-                          <Icon />
-                        </ToggleButton>
-                      )
-                    )}
+                    {Object.entries(CUSTOM_TAB_ICONS).map(([key, { Icon }]) => (
+                      <ToggleButton
+                        key={key}
+                        value={key}
+                        aria-label={t(`icon${key}`)}
+                        title={t(`icon${key}`)}
+                        color="primary"
+                      >
+                        <Icon />
+                      </ToggleButton>
+                    ))}
                   </ToggleButtonGroup>
                 )}
               />
@@ -274,24 +276,21 @@ const CustomTabModal = ({
               control={control}
               render={({ field }) => (
                 <FormControl fullWidth disabled={isSubmitting || isEdit}>
-                  <InputLabel id="custom-tab-content-type">Content</InputLabel>
+                  <InputLabel id="custom-tab-content-type">
+                    {t("content")}
+                  </InputLabel>
                   <Select
                     {...field}
                     labelId="custom-tab-content-type"
-                    label="Content"
+                    label={t("content")}
                   >
                     {CONTENT_TYPE_OPTIONS.map((option) => (
                       <MenuItem key={option.value} value={option.value}>
-                        {option.label}
+                        {t(option.label)}
                       </MenuItem>
                     ))}
                   </Select>
-                  {isEdit && (
-                    <FormHelperText>
-                      The content type cannot be changed after the tab is
-                      created.
-                    </FormHelperText>
-                  )}
+                  {isEdit && <FormHelperText>{t("contentLocked")}</FormHelperText>}
                 </FormControl>
               )}
             />
@@ -303,11 +302,11 @@ const CustomTabModal = ({
                 control={control}
                 render={({ field }) => (
                   <FormControl fullWidth disabled={isSubmitting}>
-                    <InputLabel id="custom-tab-position">Panel</InputLabel>
+                    <InputLabel id="custom-tab-position">{t("panel")}</InputLabel>
                     <Select
                       {...field}
                       labelId="custom-tab-position"
-                      label="Panel"
+                      label={t("panel")}
                     >
                       {POSITION_OPTIONS.map((option) => (
                         <MenuItem
@@ -315,8 +314,8 @@ const CustomTabModal = ({
                           value={option.value}
                           disabled={isSideFull(option.value)}
                         >
-                          {option.label}
-                          {isSideFull(option.value) ? " (full)" : ""}
+                          {t(option.label)}
+                          {isSideFull(option.value) ? ` ${t("full")}` : ""}
                         </MenuItem>
                       ))}
                     </Select>
@@ -337,14 +336,14 @@ const CustomTabModal = ({
                       disabled={isSubmitting}
                     />
                   }
-                  label="Visible in Reader"
+                  label={t("visibleInReader")}
                 />
               )}
             />
 
             {sideFull && (
               <FormHelperText error>
-                This panel already has {MAX_CUSTOM_TABS_PER_SIDE} custom tabs.
+                {t("sideFull", { max: MAX_CUSTOM_TABS_PER_SIDE })}
               </FormHelperText>
             )}
           </Box>
@@ -356,7 +355,7 @@ const CustomTabModal = ({
             onClick={handleCloseModal}
             disabled={isSubmitting}
           >
-            Cancel
+            {t("cancel")}
           </Button>
           <Button
             type="submit"
@@ -368,7 +367,7 @@ const CustomTabModal = ({
               ) : null
             }
           >
-            {isEdit ? "Save" : "Add"}
+            {isEdit ? t("save") : t("add")}
           </Button>
         </DialogActions>
       </form>

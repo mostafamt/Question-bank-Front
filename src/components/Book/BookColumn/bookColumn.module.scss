@@ -5,13 +5,58 @@
     rgba(10, 37, 64, 0.35) 0px -2px 6px 0px inset;
   height: 100%;
 
-  // Narrow tab list: scrolls (wheel/touch) without a visible scrollbar, which
-  // would take its width out of the already narrow column
+  // Collapsed: fixed frame for the scrolling tab list and its scroll arrows
   &.collapsed {
+    position: relative;
+  }
+
+  // Scrolls (wheel/touch/arrows) without a visible scrollbar, which would take
+  // its width out of the already narrow column
+  & .tabs-scroller {
+    height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
     scrollbar-width: none;
 
     &::-webkit-scrollbar {
       display: none;
+    }
+  }
+
+  // "More tabs" arrow over a fade at the top/bottom edge
+  & .scroll-hint {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 2.75rem;
+    display: flex;
+    justify-content: center;
+    // Only the button is clickable; the fade lets clicks through to the tabs
+    pointer-events: none;
+
+    & > button {
+      pointer-events: auto;
+      padding: 2px;
+      background-color: #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+
+      &:hover {
+        background-color: #f0f0f0;
+      }
+    }
+
+    &.top {
+      top: 0;
+      align-items: flex-start;
+      padding-top: 2px;
+      background: linear-gradient(to bottom, #fff 35%, rgba(255, 255, 255, 0));
+    }
+
+    &.bottom {
+      bottom: 0;
+      align-items: flex-end;
+      padding-bottom: 2px;
+      background: linear-gradient(to top, #fff 35%, rgba(255, 255, 255, 0));
     }
   }
 

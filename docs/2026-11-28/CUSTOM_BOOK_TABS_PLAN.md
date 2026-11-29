@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-28
 **Pages:** Studio / Book Author (`/book-author/...`, `/book/...`) and Reader (`/read/...`)
-**Status:** Phases 0–4 implemented (mock service, data hook, tabs in both sidebars, icons, `+` button and add/edit dialog). Decided: tabs are per **book**; **both** sidebars get a `+`. Other open questions in §8 are still open.
+**Status:** All phases (0–6) implemented against the localStorage mock. Also added: scroll arrows and fades on the collapsed tab list. Decided: tabs are per **book**; **both** sidebars get a `+`. Next step: point the service at the real endpoints when the backend is ready (`REACT_APP_CUSTOM_TABS_MOCK=false`). Other open questions in §8 are still open.
 
 ---
 
@@ -197,11 +197,31 @@ Custom tabs **do not add new body components**. They reuse what exists:
 - **New modal:** `src/components/Modal/AddCustomTabModal/AddCustomTabModal.jsx`, registered in the global `Modal` switch. It is also used for **edit**: it takes an optional `tab` prop and pre-fills the form.
 - After create: `setActiveLeftTab` / `setActiveRightTab` to the new column, so it opens right away.
 
-### Phase 5 — Manage menu (rename / reorder / hide / delete)
+### Phase 5 — Manage menu (rename / reorder / hide / delete) ✅ Done
+> **As built:**
+> - `src/components/Book/CustomTabMenu/CustomTabMenu.jsx` is a `⋮` menu with **Rename / change icon** (opens the `custom-tab` dialog in edit mode), **Move up / Move down** (disabled at the ends; custom tabs stay after the built-ins), **Hide in / Show in Reader** (toggles `"reader"` in `modes`) and **Delete tab**.
+> - Delete asks for confirmation in an MUI `Dialog` that warns the content in every chapter will be removed. The panel collapses **before** the delete, so the column doesn't fall back to the first tab when the deleted one disappears.
+> - The menu renders nothing for built-in tabs, or when no actions are passed (Reader mode).
+> - It is shown in the desktop `BookColumnHeader` (new optional `actions` prop), the tablet `PanelSheet` (new optional `actions` prop) and the phone sheet in `StudioMobileTabBar`.
+> - `Studio.jsx` builds the memoised `customTabActions` from its `useCustomTabs` instance and passes them through `StudioLayout`. They are not passed in reader mode.
+> - Tests: `src/components/Book/CustomTabMenu/CustomTabMenu.test.js`.
+> - Not done: the Studio tab list has no marker for tabs hidden in the Reader.
+
 - **`BookColumnHeader.jsx`:** add an optional `actions` prop that renders a `⋮` MUI `Menu`. `BookColumn` passes it only when `column.isCustom && canAddTabs`.
 - Delete uses an MUI confirm dialog, then `deleteTab`. If the deleted tab was active, the column collapses (`setActiveTab("")`).
 
-### Phase 6 — i18n, permissions, polish
+### Phase 6 — i18n, permissions, polish ✅ Done
+> **As built:**
+> - `src/utils/customTabs.i18n.js` holds the EN/AR strings for the feature, with `useCustomTabsText()` in components and `tCustomTabs()` for toasts. Missing keys fall back to English. A test checks that every English key has an Arabic one. The app has no i18n library, so this follows the existing `{ en, ar }` + `getTabLabel` approach and is scoped to custom tabs.
+> - Translated: the `+` button and its full-panel tooltip, the scroll arrows, the whole add/edit dialog (including Yup messages, which follow a language switch through a ref), the icon names, the `⋮` menu and delete confirmation, the phone "Add tab" item and the success toasts.
+> - RTL:
+>   - MUI `Tooltip` doesn't flip `placement`, so `BookColumn` now picks it from `side` and the language. This also fixes the existing rail tooltips, which pointed away from the editor in Arabic.
+>   - The English label input is forced to `dir="ltr"` and the Arabic one to `dir="rtl"`.
+>   - The delete title uses «» quotes in Arabic.
+> - Custom tab content: `List` now receives the `{ en, ar }` label and resolves it with the current language. Custom tabs get an empty state ("No items yet. Click + to add some." / "Nothing here yet." in the Reader). Built-in tabs keep "<label> is empty".
+> - Permissions: the `+` and `⋮` controls are only passed outside reader mode and with a `bookId`. There are no roles yet; when the backend adds them, gate `onAddTab` / `customTabActions` in `Studio.jsx`.
+> - Not translated (existing, shared with built-in tabs): `List`'s "Add item" tooltip, the "Submit" button and "<label> is empty". Error messages come from the server (or the mock, in English).
+
 - All new strings in EN/AR, following how the existing `{ en, ar }` labels are resolved (`getTabLabel`).
 - RTL: the `+` button and menu must look right when `language === "ar"`.
 - Permissions: show the `+` and the manage menu only in Studio / book-author modes (and, if the backend adds roles, only for the author role).

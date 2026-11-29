@@ -11,6 +11,7 @@ import {
 import { customTabsQueryKey } from "../../../hooks/useCustomTabs";
 import { resetCustomTabsMock } from "../../../services/mocks/customTabs.mock";
 import { getColumnIcon, CUSTOM_TAB_ICONS } from "../../../utils/book-icons";
+import { useStore } from "../../../store/store";
 
 jest.mock("react-toastify", () => ({
   toast: { success: jest.fn(), error: jest.fn() },
@@ -133,4 +134,19 @@ test("getColumnIcon prefers built-in icons, then the custom icon key", () => {
   expect(getColumnIcon("recalls", "Science")).toBe(recalls);
   expect(getColumnIcon("custom-1", "Science")).toBe(CUSTOM_TAB_ICONS.Science.Icon);
   expect(getColumnIcon("custom-1", "Unknown")).toBe(getColumnIcon("custom-1"));
+});
+
+test("shows Arabic text and messages when the language is Arabic", async () => {
+  useStore.setState({ language: "ar" });
+  try {
+    await renderModal();
+
+    expect(screen.getByText("إضافة تبويب")).toBeInTheDocument();
+    userEvent.click(screen.getByRole("button", { name: "إضافة" }));
+    expect(
+      await screen.findByText("الاسم بالإنجليزية مطلوب")
+    ).toBeInTheDocument();
+  } finally {
+    useStore.setState({ language: "en" });
+  }
 });

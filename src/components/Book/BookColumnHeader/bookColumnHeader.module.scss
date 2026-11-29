@@ -9,7 +9,12 @@
   border-bottom: 2px solid #ccc;
   background-color: #fff;
 
-  & > button {
+  & .buttons {
+    display: flex;
+    align-items: center;
+  }
+
+  & .buttons > button {
     border-color: transparent;
     background-color: transparent;
 

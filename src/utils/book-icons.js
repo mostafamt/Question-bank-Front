@@ -22,21 +22,22 @@ import ExtensionIcon from "@mui/icons-material/Extension";
 
 /**
  * Icons an author can pick for a custom tab. The key is what the custom tabs
- * API stores, so keys must never be renamed.
+ * API stores, so keys must never be renamed. Labels: `icon<Key>` in
+ * utils/customTabs.i18n.js.
  */
 export const CUSTOM_TAB_ICONS = {
-  Bookmark: { Icon: BookmarkIcon, label: "Bookmark" },
-  Star: { Icon: StarIcon, label: "Star" },
-  Lightbulb: { Icon: LightbulbIcon, label: "Idea" },
-  School: { Icon: SchoolIcon, label: "School" },
-  Quiz: { Icon: QuizIcon, label: "Quiz" },
-  Science: { Icon: ScienceIcon, label: "Science" },
-  Calculate: { Icon: CalculateIcon, label: "Math" },
-  Translate: { Icon: TranslateIcon, label: "Language" },
-  Public: { Icon: PublicIcon, label: "World" },
-  Palette: { Icon: PaletteIcon, label: "Art" },
-  MusicNote: { Icon: MusicNoteIcon, label: "Music" },
-  Extension: { Icon: ExtensionIcon, label: "Activity" },
+  Bookmark: { Icon: BookmarkIcon },
+  Star: { Icon: StarIcon },
+  Lightbulb: { Icon: LightbulbIcon },
+  School: { Icon: SchoolIcon },
+  Quiz: { Icon: QuizIcon },
+  Science: { Icon: ScienceIcon },
+  Calculate: { Icon: CalculateIcon },
+  Translate: { Icon: TranslateIcon },
+  Public: { Icon: PublicIcon },
+  Palette: { Icon: PaletteIcon },
+  MusicNote: { Icon: MusicNoteIcon },
+  Extension: { Icon: ExtensionIcon },
 };
 
 export const DEFAULT_CUSTOM_TAB_ICON = "Bookmark";

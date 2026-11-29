@@ -23,6 +23,8 @@ import { LEFT_TAB_NAMES, RIGHT_TAB_NAMES } from "../../Studio/constants";
 import GlossaryListItem from "../GlossaryListItem/GlossaryListItem";
 import ReaderEnrichingItems from "../ReaderEnrichingItems/ReaderEnrichingItems";
 import { deriveEnrichingContentName } from "./enrichingContent.utils";
+import { getTabLabel } from "../../../utils/tabFiltering";
+import { useCustomTabsText } from "../../../utils/customTabs.i18n";
 
 /**
  * @param {Object} props
@@ -47,6 +49,7 @@ const List = (props) => {
   } = props;
 
   const { openModal, setFormState } = useStore();
+  const { t, language } = useCustomTabsText();
 
   const [open, setOpen] = React.useState([]);
 
@@ -309,7 +312,15 @@ const List = (props) => {
 
   const objectsList = React.useMemo(() => {
     if (isFetching) return <CircularProgress size="1rem" />;
-    if (!objects.length) return <p>{tab.label} is empty</p>;
+    if (!objects.length) {
+      return (
+        <p>
+          {isCustomTab
+            ? t(reader ? "emptyReader" : "emptyAuthor")
+            : `${getTabLabel(tab.label, language)} is empty`}
+        </p>
+      );
+    }
 
     if (tab.name === RIGHT_TAB_NAMES.GLOSSARY_KEYWORDS.name) {
       return objects
@@ -352,6 +363,9 @@ const List = (props) => {
     handleMoveUp,
     handleMoveDown,
     reader,
+    isCustomTab,
+    t,
+    language,
   ]);
 
   const addLabel =
