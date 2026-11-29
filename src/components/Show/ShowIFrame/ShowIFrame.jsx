@@ -26,7 +26,6 @@ const ShowIFrame = (props) => {
       title="h5p"
       ref={ref}
       src={url}
-      scrolling="no"
       className={styles.iframe}
     ></iframe>
   );
