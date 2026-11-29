@@ -109,7 +109,9 @@ const List = (props) => {
     } else {
       setObjects(tabObjects);
     }
-  }, [tabObjects, tab, setObjects, isEnrichingContent]);
+    // Not `tab`: custom tabs get a new tab object whenever the columns are
+    // rebuilt (any Studio re-render), which would wipe unsaved picked items
+  }, [tabObjects, setObjects, isEnrichingContent]);
 
   const onClickPlus = () => {
     if (tab.name === RIGHT_TAB_NAMES.GLOSSARY_KEYWORDS.name) {
