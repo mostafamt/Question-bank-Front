@@ -6,6 +6,7 @@ import ExerciseTab from "../components/ExerciseTab/ExerciseTab";
 import ChatTab from "../components/ChatTab/ChatTab";
 import { LEFT_TAB_NAMES, RIGHT_TAB_NAMES } from "../constants";
 import { getTabsForSidebar } from "../../../utils/tabFiltering";
+import { buildCustomTabColumn } from "./custom.columns";
 
 /**
  * Build left columns for Book/Reader mode
@@ -18,6 +19,7 @@ import { getTabsForSidebar } from "../../../utils/tabFiltering";
  * @param {Function} params.navigateToBlock - Navigate to block
  * @param {string} params.chapterId - Current chapter ID
  * @param {Object} params.thumbnailsRef - Ref for thumbnails component
+ * @param {Array} [params.customTabs] - The book's custom tabs
  * @returns {Array} Array of column configurations
  */
 export const buildReaderLeftColumns = ({
@@ -29,13 +31,23 @@ export const buildReaderLeftColumns = ({
   navigateToBlock,
   chapterId,
   thumbnailsRef,
+  customTabs,
 }) => {
   // Get filtered tabs for reader mode
-  const tabConfigs = getTabsForSidebar("left", "reader");
+  const tabConfigs = getTabsForSidebar("left", "reader", customTabs);
 
   // Map tab configs to column objects
   return tabConfigs
     .map((config) => {
+      if (config.isCustom) {
+        return buildCustomTabColumn(config, {
+          chapterId,
+          reader: true,
+          changePageById,
+          navigateToBlock,
+        });
+      }
+
       switch (config.id) {
         case "thumbnails":
           // Find active page index for StudioThumbnails
@@ -127,6 +139,7 @@ export const buildReaderLeftColumns = ({
  * @param {Function} params.changePageById - Navigate to page by ID
  * @param {Function} params.navigateToBlock - Navigate to block
  * @param {string} params.chapterId - Current chapter ID
+ * @param {Array} [params.customTabs] - The book's custom tabs
  * @returns {Array} Array of column configurations
  */
 export const buildReaderRightColumns = ({
@@ -136,13 +149,23 @@ export const buildReaderRightColumns = ({
   changePageById,
   navigateToBlock,
   chapterId,
+  customTabs,
 }) => {
   // Get filtered tabs for reader mode
-  const tabConfigs = getTabsForSidebar("right", "reader");
+  const tabConfigs = getTabsForSidebar("right", "reader", customTabs);
 
   // Map tab configs to column objects
   return tabConfigs
     .map((config) => {
+      if (config.isCustom) {
+        return buildCustomTabColumn(config, {
+          chapterId,
+          reader: true,
+          changePageById,
+          navigateToBlock,
+        });
+      }
+
       switch (config.id) {
         case "table-of-contents":
           return {

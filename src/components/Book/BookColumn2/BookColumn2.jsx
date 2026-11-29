@@ -31,13 +31,17 @@ const BookColumn2 = (props) => {
 
   return (
     <div
-      className={styles["book-column"]}
+      className={`${styles["book-column"]} ${
+        activeColumn ? "" : styles.collapsed
+      }`}
       style={
         activeColumn
           ? { flex: `0 0 ${20}%` }
           : {
               flex: `0 0 ${window.innerWidth <= 768 ? 6.6 : 2.6}%`,
-              overflow: "hidden",
+              // The tab list scrolls vertically when it's taller than the column
+              overflowX: "hidden",
+              overflowY: "auto",
             }
       }
     >
@@ -63,7 +67,7 @@ const BookColumn2 = (props) => {
       ) : (
         <div className={styles.closed}>
           {columns.map((column) => {
-            const IconComponent = getColumnIcon(column.id);
+            const IconComponent = getColumnIcon(column.id, column.meta?.icon);
             return (
               <button key={column.id} onClick={() => setActiveColumn(column)}>
                 <span>{getTabLabel(column.label, language)}</span>

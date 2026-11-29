@@ -17,6 +17,7 @@ const BookTabsLayout = React.forwardRef((props, ref) => {
     setActivePage,
     onChangeActivePage,
     hightBlock,
+    customTabs,
   } = props;
 
   // Navigation function to change page by ID
@@ -68,6 +69,7 @@ const BookTabsLayout = React.forwardRef((props, ref) => {
     navigateToBlock,
     chapterId,
     thumbnailsRef: ref,
+    customTabs,
   });
 
   const RIGHT_COLUMNS = buildReaderRightColumns({
@@ -77,6 +79,7 @@ const BookTabsLayout = React.forwardRef((props, ref) => {
     changePageById,
     navigateToBlock,
     chapterId,
+    customTabs,
   });
 
   return (

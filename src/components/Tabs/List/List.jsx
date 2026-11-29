@@ -24,8 +24,27 @@ import GlossaryListItem from "../GlossaryListItem/GlossaryListItem";
 import ReaderEnrichingItems from "../ReaderEnrichingItems/ReaderEnrichingItems";
 import { deriveEnrichingContentName } from "./enrichingContent.utils";
 
+/**
+ * @param {Object} props
+ * @param {{ name: string, label: string }} props.tab
+ * @param {() => Promise<Object[]>} [props.fetchItems] - Overrides the built-in
+ *   read endpoint (used by custom tabs)
+ * @param {(items: Object[]) => Promise<any>} [props.saveItems] - Overrides the
+ *   built-in save endpoint (used by custom tabs)
+ * @param {"objects"|"mixed"} [props.contentType] - With fetchItems: "mixed"
+ *   behaves like Enriching Content (text, links, files, objects)
+ */
 const List = (props) => {
-  const { tab, chapterId, reader, changePageById, navigateToBlock } = props;
+  const {
+    tab,
+    chapterId,
+    reader,
+    changePageById,
+    navigateToBlock,
+    fetchItems,
+    saveItems,
+    contentType,
+  } = props;
 
   const { openModal, setFormState } = useStore();
 
@@ -36,11 +55,16 @@ const List = (props) => {
     formState: { isSubmitting },
   } = useForm();
 
-  const isEnrichingContent = tab.name === LEFT_TAB_NAMES.ENRICHING_CONTENT.name;
+  const isCustomTab = Boolean(fetchItems);
+  const isEnrichingContent = isCustomTab
+    ? contentType === "mixed"
+    : tab.name === LEFT_TAB_NAMES.ENRICHING_CONTENT.name;
 
   const { data: tabObjects, isFetching } = useQuery({
     queryKey: [`tab-objects-${tab.name}`, chapterId],
-    queryFn: isEnrichingContent
+    queryFn: isCustomTab
+      ? fetchItems
+      : isEnrichingContent
       ? () => getEnrichingContents(chapterId)
       : () => getTabObjects(chapterId, tab.name),
     refetchOnWindowFocus: false,
@@ -102,7 +126,7 @@ const List = (props) => {
           setOpen((prevState) => [...prevState, true]);
         },
       });
-    } else if (tab.name === LEFT_TAB_NAMES.ENRICHING_CONTENT.name) {
+    } else if (isEnrichingContent) {
       openModal("enriching-content", {
         onConfirm: ({ type, contentValue }) => {
           const newItem = {
@@ -131,7 +155,7 @@ const List = (props) => {
 
   const handlePlay = React.useCallback(
     (item) => {
-      if (tab.name === LEFT_TAB_NAMES.ENRICHING_CONTENT.name) {
+      if (isEnrichingContent) {
         if (item.type === "text") {
           openModal("text-editor", {
             value: item.contentValue,
@@ -172,7 +196,7 @@ const List = (props) => {
         },
       });
     },
-    [openModal, tab.name, reader]
+    [openModal, isEnrichingContent, reader]
   );
 
   const handleDelete = React.useCallback(
@@ -249,6 +273,11 @@ const List = (props) => {
   );
 
   const onSubmitHandler = async () => {
+    if (saveItems) {
+      await saveItems(objects);
+      return;
+    }
+
     if (isEnrichingContent) {
       const payload = objects.map((item) => ({
         contentType:  item.type === "link" ? "url" : item.type,
@@ -351,7 +380,7 @@ const List = (props) => {
       )}
       <ul>{objectsList}</ul>
 
-      {reader && isEnrichingContent && (
+      {reader && isEnrichingContent && !isCustomTab && (
         <ReaderEnrichingItems chapterId={chapterId} />
       )}
 

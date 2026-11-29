@@ -18,6 +18,9 @@ import {
   buildReaderRightColumns,
 } from "../columns";
 
+// Stable default so the column memos don't recompute on every render
+const NO_CUSTOM_TABS = [];
+
 /**
  * Hook for building and managing Studio columns
  * @param {Object} params - Hook parameters
@@ -31,6 +34,8 @@ import {
  * @param {Function} params.getBlockFromBlockId - Get block by ID
  * @param {Function} params.hightBlock - Highlight block
  * @param {Object} params.rightColumnProps - Props for right column (studio mode)
+ * @param {Object[]} [params.customTabs] - The book's custom tabs (from useCustomTabs);
+ *   must be a stable reference (react-query data) to avoid re-render loops
  * @returns {Object} Column configurations and tab state
  */
 const useStudioColumns = ({
@@ -50,6 +55,7 @@ const useStudioColumns = ({
   addImportedPages,
   insertPageLocally,
   reorderPages,
+  customTabs = NO_CUSTOM_TABS,
 }) => {
   // Store callback functions in refs to avoid dependency changes
   const changePageByIdRef = useRef(changePageById);
@@ -110,6 +116,7 @@ const useStudioColumns = ({
         navigateToBlock,
         chapterId,
         thumbnailsRef,
+        customTabs,
       });
     }
 
@@ -129,6 +136,7 @@ const useStudioColumns = ({
       getBlockFromBlockId: getBlockFromBlockIdRef.current,
       hightBlock: hightBlockRef.current,
       onPageDeleted,
+      customTabs,
     });
   }, [
     isReaderMode,
@@ -145,6 +153,7 @@ const useStudioColumns = ({
     insertPageLocally,
     reorderPages,
     onPageDeleted,
+    customTabs,
   ]);
 
   // Store rightColumnProps in ref for stable access
@@ -166,6 +175,7 @@ const useStudioColumns = ({
         changePageById: changePageByIdRef.current,
         navigateToBlock,
         chapterId,
+        customTabs,
       });
     }
 
@@ -260,6 +270,7 @@ const useStudioColumns = ({
       setShowBlocksStyling,
       isWhiteOutMode,
       onToggleWhiteOutMode,
+      customTabs,
     });
   }, [
     isReaderMode,
@@ -290,6 +301,7 @@ const useStudioColumns = ({
     rightColumnProps.setShowBlocksStyling,
     rightColumnProps.isWhiteOutMode,
     rightColumnProps.onToggleWhiteOutMode,
+    customTabs,
   ]);
 
   // Create stable strings of tab IDs to detect actual tab configuration changes
@@ -365,6 +377,26 @@ const useStudioColumns = ({
     }
   }, [rightColumnsIds, rightColumns]);
 
+  // Open a column as soon as it exists, e.g. a custom tab that was just
+  // created and appears once the custom tabs query refetches
+  const [pendingColumn, setPendingColumn] = useState(null); // { side, id }
+
+  const openColumnWhenReady = useCallback((side, id) => {
+    setPendingColumn({ side, id });
+  }, []);
+
+  useEffect(() => {
+    if (!pendingColumn) return;
+
+    const columns = pendingColumn.side === "left" ? leftColumns : rightColumns;
+    const column = columns.find((col) => col.id === pendingColumn.id);
+    if (!column) return;
+
+    if (pendingColumn.side === "left") setActiveLeftTab(column);
+    else setActiveRightTab(column);
+    setPendingColumn(null);
+  }, [pendingColumn, leftColumns, rightColumns]);
+
   return {
     // Columns
     leftColumns,
@@ -379,6 +411,7 @@ const useStudioColumns = ({
     // Helpers
     navigateToBlock,
     setActivePage,
+    openColumnWhenReady,
   };
 };
 

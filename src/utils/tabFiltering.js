@@ -93,6 +93,7 @@ export const filterTabsByMode = (tabs, mode) => {
  *
  * @param {'left' | 'right'} position - Sidebar position
  * @param {'reader' | 'studio'} mode - Current app mode
+ * @param {Array} [customTabs] - The book's custom tabs (from useCustomTabs)
  * @returns {Array} Filtered and sorted tabs for the sidebar
  *
  * @example
@@ -105,10 +106,35 @@ export const filterTabsByMode = (tabs, mode) => {
  * const rightTabs = getTabsForSidebar('right', 'studio');
  * // Returns: [TOC, Glossary, Illustrative, Block Authoring, Composite Blocks]
  */
-export const getTabsForSidebar = (position, mode) => {
+export const getTabsForSidebar = (position, mode, customTabs = []) => {
   const tabs = tabsConfig.tabs[position] || [];
-  return filterTabsByMode(tabs, mode);
+  const custom = customTabs
+    .filter((tab) => tab.position === position)
+    .map(toCustomTabConfig);
+
+  // Custom tabs always come after the built-in tabs
+  return [...filterTabsByMode(tabs, mode), ...filterTabsByMode(custom, mode)];
 };
+
+/**
+ * Map an author-defined custom tab (from the custom tabs API) to the same
+ * shape as a tabs.config.json entry, so the column builders can render it.
+ *
+ * @param {Object} tab - Custom tab from services/customTabs.api
+ * @returns {Object} Tab config with isCustom: true and the original tab
+ */
+export const toCustomTabConfig = (tab) => ({
+  id: tab.key,
+  label: tab.label,
+  icon: tab.icon,
+  modes: tab.modes,
+  position: tab.position,
+  order: tab.order,
+  component: "CustomTab",
+  enabled: tab.enabled,
+  isCustom: true,
+  customTab: tab,
+});
 
 /**
  * Resolve a tab label based on the current language.
@@ -269,7 +295,7 @@ export const validateTabConfig = () => {
   allTabs.forEach((tab) => {
     if (tab.modes) {
       const invalidModes = tab.modes.filter(
-        (mode) => !["reader", "studio"].includes(mode)
+        (mode) => !["reader", "studio", "book-author"].includes(mode)
       );
       if (invalidModes.length > 0) {
         errors.push(

@@ -34,6 +34,9 @@ const StudioLayout = React.forwardRef(
       activeRightTab,
       setActiveRightTab,
 
+      // (position, onCreated) => void; authors only, adds a custom tab
+      onAddTab,
+
       // Editor props
       areasProperties,
       setAreasProperties,
@@ -133,6 +136,7 @@ const StudioLayout = React.forwardRef(
             setActiveRightTab={setActiveRightTab}
             onImageLoad={onImageLoad}
             navigationKey={navigationKey}
+            onAddTab={onAddTab}
           />
         </div>
       );
@@ -150,6 +154,7 @@ const StudioLayout = React.forwardRef(
           responsive
           side="left"
           navigationKey={navigationKey}
+          onAddTab={onAddTab}
         />
 
         {/* Main Editor */}
@@ -165,6 +170,7 @@ const StudioLayout = React.forwardRef(
           responsive
           side="right"
           navigationKey={navigationKey}
+          onAddTab={onAddTab}
         />
       </div>
     );

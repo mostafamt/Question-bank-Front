@@ -29,6 +29,7 @@ import usePlayBlock from "./hooks/usePlayBlock";
 import useStudioColumns from "./hooks/useStudioColumns";
 import useReaderAudioEngine from "./hooks/useReaderAudioEngine";
 import useRecalculateOnResize from "./hooks/useRecalculateOnResize";
+import useCustomTabs from "../../hooks/useCustomTabs";
 import ReaderAudioContext from "./context/ReaderAudioContext";
 
 /**
@@ -60,7 +61,7 @@ const Studio = (props) => {
   const pageContainerRef = React.useRef(null);
 
   // ============ ROUTER & MODE ============
-  const { chapterId } = useParams();
+  const { bookId, chapterId } = useParams();
   const location = useLocation();
   const mode = useAppMode();
   const isReaderMode = mode === "reader";
@@ -353,6 +354,9 @@ const Studio = (props) => {
     ]
   );
 
+  // Author-defined tabs for this book (see docs/2026-11-28/CUSTOM_BOOK_TABS_PLAN.md)
+  const { customTabs } = useCustomTabs(bookId);
+
   const {
     leftColumns,
     rightColumns,
@@ -360,6 +364,7 @@ const Studio = (props) => {
     setActiveLeftTab,
     activeRightTab,
     setActiveRightTab,
+    openColumnWhenReady,
   } = useStudioColumns({
     isReaderMode,
     pages,
@@ -378,7 +383,27 @@ const Studio = (props) => {
     addImportedPages,
     insertPageLocally,
     reorderPages,
+    customTabs,
   });
+
+  /**
+   * Open the "Add tab" dialog (authors only).
+   * @param {"left"|"right"} [position] - Sidebar; omitted on phones
+   * @param {(tab: Object) => void} [onCreated] - e.g. open the panel drawer
+   */
+  const onAddTab = React.useCallback(
+    (position, onCreated) => {
+      openModal("custom-tab", {
+        bookId,
+        position,
+        onSaved: (tab) => {
+          openColumnWhenReady(tab.position, tab.key);
+          onCreated?.(tab);
+        },
+      });
+    },
+    [openModal, bookId, openColumnWhenReady]
+  );
 
   // ============ EFFECTS ============
 
@@ -492,6 +517,7 @@ const Studio = (props) => {
         rightColumns={rightColumns}
         activeRightTab={activeRightTab}
         setActiveRightTab={setActiveRightTab}
+        onAddTab={isReaderMode || !bookId ? undefined : onAddTab}
         areasProperties={areasProperties}
         setAreasProperties={setAreasProperties}
         activePageIndex={activePageIndex}

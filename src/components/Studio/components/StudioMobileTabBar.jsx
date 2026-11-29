@@ -19,6 +19,7 @@ import {
   MenuItem,
 } from "@mui/material";
 import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
+import AddIcon from "@mui/icons-material/Add";
 
 import PanelSheet from "./PanelSheet";
 import useMinimizeOnNavigate from "../hooks/useMinimizeOnNavigate";
@@ -105,6 +106,8 @@ const StudioMobileTabBar = ({
   setActiveRightTab,
   onImageLoad,
   navigationKey,
+  // Authors only: (position, onCreated) => void; adds "Add tab" under "More"
+  onAddTab,
 }) => {
   const language = useStore((s) => s.language);
   const [openTab, setOpenTab] = React.useState(null); // { side, id } | null
@@ -117,7 +120,8 @@ const StudioMobileTabBar = ({
     () => mergeTabs(leftColumns, rightColumns),
     [leftColumns, rightColumns]
   );
-  const hasMore = tabs.length > VISIBLE_TABS + 1;
+  // "Add tab" lives in the More menu, so authors always get it
+  const hasMore = Boolean(onAddTab) || tabs.length > VISIBLE_TABS + 1;
   const barTabs = hasMore ? tabs.slice(0, VISIBLE_TABS) : tabs;
   const moreTabs = hasMore ? tabs.slice(VISIBLE_TABS) : [];
 
@@ -154,6 +158,16 @@ const StudioMobileTabBar = ({
     setSheetOpen(true);
   };
 
+  const onClickAddTab = () => {
+    setMoreAnchor(null);
+    // No side on phones: the dialog asks which panel. Show the new tab once
+    // it exists.
+    onAddTab(undefined, (tab) => {
+      setOpenTab({ side: tab.position, id: tab.key });
+      setSheetOpen(true);
+    });
+  };
+
   const onClosePanel = () => {
     setSheetOpen(false);
     if (openTab) setActiveTabOf(openTab.side, "");
@@ -161,7 +175,7 @@ const StudioMobileTabBar = ({
   };
 
   const renderIcon = (tab) => {
-    const IconComponent = getColumnIcon(tab.column.id);
+    const IconComponent = getColumnIcon(tab.column.id, tab.column.meta?.icon);
     // Dot: tab is active (e.g. Block Authoring editing mode) but minimized
     return (
       <Badge
@@ -241,6 +255,14 @@ const StudioMobileTabBar = ({
             <ListItemText>{getTabLabel(tab.column.label, language)}</ListItemText>
           </MenuItem>
         ))}
+        {onAddTab && (
+          <MenuItem onClick={onClickAddTab}>
+            <ListItemIcon>
+              <AddIcon color="primary" />
+            </ListItemIcon>
+            <ListItemText>Add tab</ListItemText>
+          </MenuItem>
+        )}
       </Menu>
 
       <PanelSheet

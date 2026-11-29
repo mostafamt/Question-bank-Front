@@ -7,6 +7,7 @@ import StudioActions from "../StudioActions/StudioActions";
 import ExerciseTab from "../components/ExerciseTab/ExerciseTab";
 import { LEFT_TAB_NAMES, RIGHT_TAB_NAMES } from "../constants";
 import { getTabsForSidebar } from "../../../utils/tabFiltering";
+import { buildCustomTabColumn } from "./custom.columns";
 
 export const buildLeftColumns = ({
   pages,
@@ -24,6 +25,7 @@ export const buildLeftColumns = ({
   getBlockFromBlockId,
   hightBlock,
   onPageDeleted,
+  customTabs,
 }) => {
   // Create navigation function that combines page change and highlighting
   const navigateToBlock = (pageId, blockId) => {
@@ -33,11 +35,19 @@ export const buildLeftColumns = ({
   };
 
   // Get filtered tabs for studio mode
-  const tabConfigs = getTabsForSidebar("left", "studio");
+  const tabConfigs = getTabsForSidebar("left", "studio", customTabs);
 
   // Map tab configs to column objects
   return tabConfigs
     .map((config) => {
+      if (config.isCustom) {
+        return buildCustomTabColumn(config, {
+          chapterId,
+          changePageById,
+          navigateToBlock,
+        });
+      }
+
       switch (config.id) {
         case "thumbnails":
           return {
@@ -173,6 +183,7 @@ export const buildRightColumns = ({
   setShowBlocksStyling,
   isWhiteOutMode,
   onToggleWhiteOutMode,
+  customTabs,
 }) => {
   // Create navigation function that combines page change and highlighting
   const navigateToBlock = (pageId, blockId) => {
@@ -182,10 +193,18 @@ export const buildRightColumns = ({
   };
 
   // Get filtered tabs for studio mode
-  const tabConfigs = getTabsForSidebar('right', 'studio');
+  const tabConfigs = getTabsForSidebar('right', 'studio', customTabs);
 
   // Map tab configs to column objects
   return tabConfigs.map(config => {
+    if (config.isCustom) {
+      return buildCustomTabColumn(config, {
+        chapterId,
+        changePageById,
+        navigateToBlock,
+      });
+    }
+
     switch (config.id) {
       case 'table-of-contents':
         return {
