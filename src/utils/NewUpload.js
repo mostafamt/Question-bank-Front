@@ -226,6 +226,16 @@ const upload = async (file, options = {}) => {
 };
 
 /**
+ * Largest page snapshot sent to `/upload-page-image`. The API runs on Vercel,
+ * whose functions reject request bodies over 4.5 MB; keep some headroom for
+ * the multipart overhead.
+ */
+export const MAX_PAGE_IMAGE_BYTES = 4 * 1024 * 1024;
+
+/** The snapshot is a full page and the API re-uploads it to storage */
+const PAGE_IMAGE_UPLOAD_TIMEOUT_MS = 60000;
+
+/**
  * Upload a page snapshot File to the `/upload-page-image` endpoint, tagging it
  * with the pageId it belongs to.
  * @param {File} file - The page snapshot file to upload
@@ -236,11 +246,19 @@ const upload = async (file, options = {}) => {
  */
 const uploadPageImageFile = async (file, pageId, options = {}) => {
   const {
-    timeout = 10000,
+    timeout = PAGE_IMAGE_UPLOAD_TIMEOUT_MS,
     signal = null,
     onProgress = null,
     showToast = true,
   } = options;
+
+  if (file.size > MAX_PAGE_IMAGE_BYTES) {
+    const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+    const limitMb = MAX_PAGE_IMAGE_BYTES / (1024 * 1024);
+    const message = `Page image is too large to upload (${sizeMb} MB, limit ${limitMb} MB).`;
+    if (showToast) toast.error(message);
+    throw new Error(message);
+  }
 
   const data = new FormData();
   data.append("file", file);

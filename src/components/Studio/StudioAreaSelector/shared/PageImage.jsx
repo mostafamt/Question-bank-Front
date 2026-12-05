@@ -22,6 +22,8 @@ const PageImage = React.forwardRef(
       src={src}
       alt={alt}
       crossOrigin="anonymous"
+      // Lets the page snapshot find the page image (see pageCapture.service)
+      data-page-image=""
       ref={ref}
       style={{
         width: `${scaleFactor * 100}%`,

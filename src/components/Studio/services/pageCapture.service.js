@@ -9,6 +9,64 @@
  */
 
 import html2canvas from 'html2canvas';
+import { MAX_PAGE_IMAGE_BYTES } from '../../../utils/NewUpload';
+
+/**
+ * Widest snapshot (px). html2canvas otherwise renders at screen size ×
+ * devicePixelRatio × zoom, which makes the upload slow and can exceed the
+ * API's request size limit.
+ */
+const MAX_SNAPSHOT_WIDTH = 2000;
+
+/** JPEG qualities tried in order until the snapshot fits the upload limit */
+const JPEG_QUALITIES = [0.85, 0.7, 0.55, 0.4];
+
+/**
+ * html2canvas scale that renders the page image at its natural resolution
+ * (capped at MAX_SNAPSHOT_WIDTH), whatever the zoom or screen density.
+ *
+ * @param {HTMLElement} containerEl
+ * @returns {number}
+ */
+export function getSnapshotScale(containerEl) {
+  const pageImage = containerEl.querySelector('img[data-page-image]');
+  const renderedWidth = pageImage?.clientWidth || containerEl.clientWidth;
+  if (!renderedWidth) return 1;
+  const targetWidth = Math.min(
+    pageImage?.naturalWidth || renderedWidth,
+    MAX_SNAPSHOT_WIDTH
+  );
+  return targetWidth / renderedWidth;
+}
+
+/**
+ * Decoded size in bytes of a base64 data URL.
+ *
+ * @param {string} dataUrl
+ * @returns {number}
+ */
+export function dataUrlByteSize(dataUrl) {
+  const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
+  const padding = base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0;
+  return Math.floor((base64.length * 3) / 4) - padding;
+}
+
+/**
+ * Encode the canvas as JPEG, lowering the quality until it fits the upload
+ * limit. Returns the smallest attempt if none fits (the upload then reports
+ * a clear "too large" error).
+ *
+ * @param {HTMLCanvasElement} canvas
+ * @returns {string} JPEG data URL
+ */
+export function encodeSnapshot(canvas) {
+  let dataUrl = null;
+  for (const quality of JPEG_QUALITIES) {
+    dataUrl = canvas.toDataURL('image/jpeg', quality);
+    if (dataUrlByteSize(dataUrl) <= MAX_PAGE_IMAGE_BYTES) break;
+  }
+  return dataUrl;
+}
 
 /**
  * Ensures every <video> in the container has actually painted a frame.
@@ -75,11 +133,11 @@ function paintOneFrame(video) {
 }
 
 /**
- * Captures a page container as a PNG snapshot, excluding area selection borders/backgrounds
+ * Captures a page container as a JPEG snapshot, excluding area selection borders/backgrounds
  * but preserving white area overlays for deleted deep blocks.
  *
  * @param {HTMLElement|null} containerEl - The rendered container div (`.block` wrapper)
- * @returns {Promise<string|null>} Data URL (PNG) or null if container is falsy
+ * @returns {Promise<string|null>} Data URL (JPEG) or null if container is falsy
  *
  * **Content Captured:**
  * - Base page image (`<img>` element)
@@ -128,7 +186,9 @@ export async function capturePageSnapshot(containerEl) {
 
     const canvas = await html2canvas(containerEl, {
       useCORS: true,
-      backgroundColor: null,
+      // JPEG has no transparency — transparent areas would turn black
+      backgroundColor: '#ffffff',
+      scale: getSnapshotScale(containerEl),
       allowTaint: true,
       onclone: (clonedDoc, clonedEl) => {
         // IMPORTANT: Process white areas FIRST to preserve them
@@ -235,7 +295,7 @@ export async function capturePageSnapshot(containerEl) {
       },
     });
 
-    return canvas.toDataURL('image/png');
+    return encodeSnapshot(canvas);
   } catch (error) {
     console.error('Error capturing page snapshot:', error);
     return null;
