@@ -1,5 +1,12 @@
 import React from "react";
-import { Button, ButtonGroup, ListItemIcon, Menu, MenuItem } from "@mui/material";
+import {
+  Button,
+  ButtonGroup,
+  CircularProgress,
+  ListItemIcon,
+  Menu,
+  MenuItem,
+} from "@mui/material";
 import ArrowDropDownIcon from "@mui/icons-material/ArrowDropDown";
 import CheckIcon from "@mui/icons-material/Check";
 
@@ -17,6 +24,9 @@ import CheckIcon from "@mui/icons-material/Check";
  * @param {{code: string, label: string}[]} props.languages - Menu options
  * @param {string|null} props.selectedLanguage - Currently selected code
  * @param {boolean} [props.disabled] - Disables both buttons
+ * @param {boolean} [props.loadingLanguages] - Languages are being fetched:
+ *   shows a spinner on the arrow and holds both buttons, so the chapter isn't
+ *   opened before its language is known
  * @param {object} [props.mainButtonProps] - Extra props for the main button (type, name, onClick…)
  * @param {(code: string) => void} props.onLanguageSelect - Called on item click
  */
@@ -28,6 +38,7 @@ const LanguageSplitButton = ({
   languages,
   selectedLanguage,
   disabled = false,
+  loadingLanguages = false,
   mainButtonProps = {},
   onLanguageSelect,
 }) => {
@@ -47,7 +58,11 @@ const LanguageSplitButton = ({
 
   return (
     <>
-      <ButtonGroup variant="contained" disabled={disabled}>
+      <ButtonGroup
+        variant="contained"
+        disabled={disabled || loadingLanguages}
+        aria-busy={loadingLanguages}
+      >
         <Button type="button" startIcon={icon} sx={colorSx} {...mainButtonProps}>
           {label}
           {selectedLabel && ` (${selectedLabel})`}
@@ -55,12 +70,20 @@ const LanguageSplitButton = ({
         <Button
           type="button"
           size="small"
-          aria-label={`Choose ${label} language`}
-          disabled={disabled || !hasLanguageOptions}
+          aria-label={
+            loadingLanguages
+              ? "Loading languages"
+              : `Choose ${label} language`
+          }
+          disabled={disabled || loadingLanguages || !hasLanguageOptions}
           onClick={(e) => setAnchorEl(e.currentTarget)}
           sx={{ ...colorSx, px: 0.5 }}
         >
-          <ArrowDropDownIcon />
+          {loadingLanguages ? (
+            <CircularProgress size="1rem" color="inherit" />
+          ) : (
+            <ArrowDropDownIcon />
+          )}
         </Button>
       </ButtonGroup>
       <Menu

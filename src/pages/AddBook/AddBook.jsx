@@ -48,7 +48,7 @@ const AddBook = () => {
 
   const chapterId = watch("chapter");
 
-  const { data: languagesData } = useQuery({
+  const { data: languagesData, isLoading: isLoadingLanguages } = useQuery({
     queryKey: [`chapter-languages-${chapterId}`],
     queryFn: () => getChapterLanguages(chapterId),
     enabled: !!chapterId,
@@ -227,6 +227,7 @@ const AddBook = () => {
                 hoverColor="#0d47a1"
                 languages={availableLanguages}
                 selectedLanguage={selectedLanguage}
+                loadingLanguages={isLoadingLanguages}
                 disabled={loadingScan}
                 mainButtonProps={{ type: "submit", name: "book-author" }}
                 onLanguageSelect={handleAuthorLanguageSelect}
@@ -241,6 +242,7 @@ const AddBook = () => {
                 hoverColor="#1b5e20"
                 languages={availableLanguages}
                 selectedLanguage={selectedLanguage}
+                loadingLanguages={isLoadingLanguages}
                 mainButtonProps={{ type: "submit", name: "teacher" }}
                 onLanguageSelect={handleReadLanguageSelect}
               />
@@ -252,6 +254,7 @@ const AddBook = () => {
                 hoverColor="#bf360c"
                 languages={availableLanguages}
                 selectedLanguage={selectedLanguage}
+                loadingLanguages={isLoadingLanguages}
                 mainButtonProps={{ type: "submit", name: "read" }}
                 onLanguageSelect={handleReadLanguageSelect}
               />
