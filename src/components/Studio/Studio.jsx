@@ -31,6 +31,8 @@ import useReaderAudioEngine from "./hooks/useReaderAudioEngine";
 import useRecalculateOnResize from "./hooks/useRecalculateOnResize";
 import useCustomTabs from "../../hooks/useCustomTabs";
 import ReaderAudioContext from "./context/ReaderAudioContext";
+import InlinePlaybackContext from "./context/InlinePlaybackContext";
+import useInlinePlayback from "./hooks/useInlinePlayback";
 
 /**
  * Studio Component - Content authoring tool for book pages
@@ -265,7 +267,30 @@ const Studio = (props) => {
   });
 
   // ============ PLAY BLOCK ============
-  const { onPlayBlock } = usePlayBlock({ openModal, setFormState });
+  // Reader: blocks play inside their rectangle on the page when they can
+  const { active: activeInlineBlock, playInline, stopInline } =
+    useInlinePlayback({
+      activePageIndex,
+      enabled: isReaderMode,
+      readerAudio,
+    });
+  const { onPlayBlock, playInModal } = usePlayBlock({
+    openModal,
+    setFormState,
+    playInline,
+  });
+  const inlinePlayback = React.useMemo(
+    () => ({
+      active: activeInlineBlock,
+      playInline,
+      stopInline,
+      openFullscreen: (areaProps) => {
+        stopInline();
+        playInModal(null, areaProps);
+      },
+    }),
+    [activeInlineBlock, playInline, stopInline, playInModal]
+  );
 
   // ============ COLUMNS ============
 
@@ -506,76 +531,78 @@ const Studio = (props) => {
 
   return (
     <ReaderAudioContext.Provider value={readerAudio}>
-      <StudioHeader
-        showStickyToolbar={showStickyToolbar}
-        imageScaleFactor={imageScaleFactor}
-        setImageScaleFactor={setImageScaleFactor}
-        areas={areas}
-        setAreas={setAreas}
-        activePageIndex={activePageIndex}
-        areasProperties={areasProperties}
-        showVB={showVB}
-        onClickToggleVirtualBlocks={onClickToggleVirutalBlocks}
-        onImageLoad={recalculateAreas}
-        pages={pages}
-        onClickImage={changePageByIndex}
-        language={language}
-        setLanguage={setLanguage}
-        chapterId={chapterId}
-        publishLanguage={publishLanguageCode}
-      />
+      <InlinePlaybackContext.Provider value={inlinePlayback}>
+        <StudioHeader
+          showStickyToolbar={showStickyToolbar}
+          imageScaleFactor={imageScaleFactor}
+          setImageScaleFactor={setImageScaleFactor}
+          areas={areas}
+          setAreas={setAreas}
+          activePageIndex={activePageIndex}
+          areasProperties={areasProperties}
+          showVB={showVB}
+          onClickToggleVirtualBlocks={onClickToggleVirutalBlocks}
+          onImageLoad={recalculateAreas}
+          pages={pages}
+          onClickImage={changePageByIndex}
+          language={language}
+          setLanguage={setLanguage}
+          chapterId={chapterId}
+          publishLanguage={publishLanguageCode}
+        />
 
-      <StudioLayout
-        ref={studioEditorRef}
-        pageContainerRef={pageContainerRef}
-        leftColumns={leftColumns}
-        activeLeftTab={activeLeftTab}
-        setActiveLeftTab={setActiveLeftTab}
-        rightColumns={rightColumns}
-        activeRightTab={activeRightTab}
-        setActiveRightTab={setActiveRightTab}
-        onAddTab={isReaderMode || !bookId ? undefined : onAddTab}
-        customTabActions={
-          isReaderMode || !bookId ? undefined : customTabActions
-        }
-        areasProperties={areasProperties}
-        setAreasProperties={setAreasProperties}
-        activePageIndex={activePageIndex}
-        imageScaleFactor={imageScaleFactor}
-        setImageScaleFactor={setImageScaleFactor}
-        areas={areas}
-        setAreas={setAreas}
-        onChangeHandler={onChangeHandler}
-        pages={pages}
-        onImageLoad={recalculateAreas}
-        virtualBlocks={virtualBlocks[activePageIndex]}
-        setVirtualBlocks={handleSetVirtualBlocks}
-        showVB={showVB}
-        onClickToggleVirtualBlocks={onClickToggleVirutalBlocks}
-        onClickImage={changePageByIndex}
-        compositeBlocksTypes={compositeBlocksTypes}
-        compositeBlocks={activeCompositeBlock}
-        setCompositeBlocks={setCompositeBlocks}
-        highlight={highlight}
-        setHighlight={setHighlight}
-        highlightedBlockId={highlightedBlockId}
-        onPlayBlock={onPlayBlock}
-        onClickDeleteArea={onClickDeleteArea}
-        updateAreaPropertyById={updateAreaPropertyById}
-        showBlocksStyling={showBlocksStyling}
-        setShowBlocksStyling={setShowBlocksStyling}
-        chapterId={chapterId}
-        publishLanguage={publishLanguageCode}
-        ocrLanguage={language}
-        setOcrLanguage={setLanguage}
-        deletedDeepBlockAreas={deletedDeepBlockAreas}
-        isWhiteOutMode={isWhiteOutMode}
-        onToggleWhiteOutMode={onToggleWhiteOutMode}
-        addManualWhiteOverlayArea={addManualWhiteOverlayArea}
-        removeWhiteOverlayArea={removeWhiteOverlayArea}
-      />
+        <StudioLayout
+          ref={studioEditorRef}
+          pageContainerRef={pageContainerRef}
+          leftColumns={leftColumns}
+          activeLeftTab={activeLeftTab}
+          setActiveLeftTab={setActiveLeftTab}
+          rightColumns={rightColumns}
+          activeRightTab={activeRightTab}
+          setActiveRightTab={setActiveRightTab}
+          onAddTab={isReaderMode || !bookId ? undefined : onAddTab}
+          customTabActions={
+            isReaderMode || !bookId ? undefined : customTabActions
+          }
+          areasProperties={areasProperties}
+          setAreasProperties={setAreasProperties}
+          activePageIndex={activePageIndex}
+          imageScaleFactor={imageScaleFactor}
+          setImageScaleFactor={setImageScaleFactor}
+          areas={areas}
+          setAreas={setAreas}
+          onChangeHandler={onChangeHandler}
+          pages={pages}
+          onImageLoad={recalculateAreas}
+          virtualBlocks={virtualBlocks[activePageIndex]}
+          setVirtualBlocks={handleSetVirtualBlocks}
+          showVB={showVB}
+          onClickToggleVirtualBlocks={onClickToggleVirutalBlocks}
+          onClickImage={changePageByIndex}
+          compositeBlocksTypes={compositeBlocksTypes}
+          compositeBlocks={activeCompositeBlock}
+          setCompositeBlocks={setCompositeBlocks}
+          highlight={highlight}
+          setHighlight={setHighlight}
+          highlightedBlockId={highlightedBlockId}
+          onPlayBlock={onPlayBlock}
+          onClickDeleteArea={onClickDeleteArea}
+          updateAreaPropertyById={updateAreaPropertyById}
+          showBlocksStyling={showBlocksStyling}
+          setShowBlocksStyling={setShowBlocksStyling}
+          chapterId={chapterId}
+          publishLanguage={publishLanguageCode}
+          ocrLanguage={language}
+          setOcrLanguage={setLanguage}
+          deletedDeepBlockAreas={deletedDeepBlockAreas}
+          isWhiteOutMode={isWhiteOutMode}
+          onToggleWhiteOutMode={onToggleWhiteOutMode}
+          addManualWhiteOverlayArea={addManualWhiteOverlayArea}
+          removeWhiteOverlayArea={removeWhiteOverlayArea}
+        />
 
-      <canvas ref={canvasRef} style={{ display: "none" }} />
+        <canvas ref={canvasRef} style={{ display: "none" }} />
+      </InlinePlaybackContext.Provider>
     </ReaderAudioContext.Provider>
   );
 };

@@ -50,3 +50,6 @@ export { default as usePinchZoom } from "./usePinchZoom";
 
 // Scroll past the page edge to move to the next / previous page
 export { default as useScrollPageNavigation } from "./useScrollPageNavigation";
+
+// Reader: play blocks inside their rectangle on the page
+export { default as useInlinePlayback } from "./useInlinePlayback";

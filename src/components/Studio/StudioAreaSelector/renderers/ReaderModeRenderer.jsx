@@ -2,12 +2,16 @@ import React from "react";
 import clsx from "clsx";
 import WhiteAreaOverlay from "../../WhiteAreaOverlay";
 import PageImage from "../shared/PageImage";
+import InlineBlockPlayer from "../shared/InlineBlockPlayer";
+import { useInlinePlaybackContext } from "../../context/InlinePlaybackContext";
 import styles from "../studioAreaSelector.module.scss";
 
 /**
  * @file ReaderModeRenderer.jsx
  * @description Student-facing reader mode: an invisible clickable button per
  * area (positioned in pixels, no inline content) that triggers onPlayBlock.
+ * The block playing inline (useInlinePlayback) is drawn as an
+ * InlineBlockPlayer in place of its button.
  * Extracted verbatim from StudioAreaSelector's isReaderMode branch.
  */
 
@@ -43,6 +47,9 @@ const ReaderModeRenderer = React.forwardRef(
     ref
   ) => {
     const highlightedRef = React.useRef(null);
+    // Block playing inside its rectangle (useInlinePlayback)
+    const inlinePlayback = useInlinePlaybackContext();
+    const activeInline = inlinePlayback?.active;
 
     // A page is taller than the screen — keep the highlighted block visible.
     React.useEffect(() => {
@@ -62,6 +69,21 @@ const ReaderModeRenderer = React.forwardRef(
           if (area._invalidCoords) return null;
           const isHighlighted = areaProps.blockId === highlightedBlockId;
 
+          if (activeInline?.blockId === areaProps.blockId) {
+            return (
+              <InlineBlockPlayer
+                key={`player-${areaProps.blockId}`}
+                mode={activeInline.mode}
+                src={activeInline.src}
+                areaProps={areaProps}
+                style={getBlockStyle(area, idx)}
+                highlighted={isHighlighted}
+                onClose={() => inlinePlayback.stopInline({ restoreFocus: true })}
+                onExpand={() => inlinePlayback.openFullscreen(areaProps)}
+              />
+            );
+          }
+
           return (
             <button
               key={area.id || idx}
@@ -72,6 +94,7 @@ const ReaderModeRenderer = React.forwardRef(
               )}
               style={getBlockStyle(area, idx)}
               onClick={() => onPlayBlock?.(area, areaProps)}
+              data-block-id={areaProps.blockId}
               aria-label={`Play ${areaProps.type || "content"}`}
             />
           );

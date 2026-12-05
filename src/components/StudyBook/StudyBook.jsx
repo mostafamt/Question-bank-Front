@@ -41,6 +41,7 @@ const StudyBook = (props) => {
       openModal("quill", {
         workingArea: block,
         updateAreaPropertyById: () => {},
+        readOnly: true,
       });
     }
   };

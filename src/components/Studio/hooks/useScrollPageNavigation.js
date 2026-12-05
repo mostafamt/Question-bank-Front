@@ -35,6 +35,10 @@ export const hasNestedScroll = (target, scroller, deltaY) => {
   return false;
 };
 
+/** Over a block playing inline: its wheel / swipes belong to the player */
+const isOverInlinePlayer = (target) =>
+  target instanceof Element && Boolean(target.closest("[data-inline-player]"));
+
 /** Inside an element that takes touches for itself (e.g. Draw mode) */
 const isTouchCaptured = (target, scroller) => {
   let el = target instanceof Element ? target : null;
@@ -56,8 +60,8 @@ const isTouchCaptured = (target, scroller) => {
  * its top, the previous one at its bottom.
  *
  * Ignored while a mouse button is held (drawing / resizing an area), with
- * Ctrl (zoom), for horizontal wheels, inside nested scrollable elements and
- * for multi-finger touches (pinch zoom).
+ * Ctrl (zoom), for horizontal wheels, inside nested scrollable elements, over
+ * a block playing inline and for multi-finger touches (pinch zoom).
  *
  * @param {Object} params
  * @param {React.RefObject<HTMLElement>} params.scrollRef - Scrolling editor element
@@ -118,6 +122,7 @@ const useScrollPageNavigation = ({
       // The user has taken over the scroll position
       pendingEdgeRef.current = null;
       if (event.ctrlKey || event.buttons) return;
+      if (isOverInlinePlayer(event.target)) return;
       if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
 
       const deltaY = normalizeWheelDelta(event, scroller.clientHeight);
@@ -146,7 +151,8 @@ const useScrollPageNavigation = ({
       if (Date.now() >= cooldownUntil) pendingEdgeRef.current = null;
       if (
         event.touches.length !== 1 ||
-        isTouchCaptured(event.target, scroller)
+        isTouchCaptured(event.target, scroller) ||
+        isOverInlinePlayer(event.target)
       ) {
         touch = null;
         return;

@@ -58,3 +58,14 @@ describe("getBlockActions", () => {
     });
   });
 });
+
+describe("getBlockActions reader inline playback", () => {
+  it("adds Open in full screen when the block plays inline", () => {
+    expect(
+      getBlockActions(
+        { blockId: "b1" },
+        { isReaderMode: true, canShowInList: false, canPlayInline: true }
+      )
+    ).toEqual([BLOCK_ACTIONS.PLAY, BLOCK_ACTIONS.PLAY_FULLSCREEN]);
+  });
+});

@@ -48,6 +48,23 @@ export const SCROLL_PAGE_NAV = {
 };
 
 /**
+ * Play blocks inside their rectangle on the page (reader mode).
+ * See docs/2026-12-05/INLINE_BLOCK_PLAYBACK_PLAN.md
+ */
+export const INLINE_PLAYBACK = {
+  /** Minimum on-screen size (px) to play inline; smaller → modal */
+  MIN_SIZE: {
+    video: { width: 200, height: 110 },
+    object: { width: 250, height: 180 },
+    text: { width: 120, height: 40 },
+  },
+  /** Rectangle width (px) below which the toolbar only shows on hover/focus */
+  TOOLBAR_MIN_WIDTH: 120,
+  /** Audio rectangle width (px) from which the elapsed time is shown */
+  AUDIO_TIME_MIN_WIDTH: 160,
+};
+
+/**
  * Local storage keys
  */
 export const STORAGE_KEYS = {

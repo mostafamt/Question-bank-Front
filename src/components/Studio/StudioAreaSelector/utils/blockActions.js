@@ -9,6 +9,8 @@ export const SIMPLE_ITEM = "Simple item";
 
 export const BLOCK_ACTIONS = {
   PLAY: "play",
+  /** Reader: open in the modal a block that would otherwise play inline */
+  PLAY_FULLSCREEN: "play-fullscreen",
   EDIT: "edit",
   SHOW_IN_LIST: "show-in-list",
   DELETE: "delete",
@@ -19,13 +21,21 @@ export const BLOCK_ACTIONS = {
  * @param {Object} options
  * @param {boolean} options.isReaderMode
  * @param {boolean} options.canShowInList - The block list is on screen (block-authoring tab)
+ * @param {boolean} [options.canPlayInline] - Reader: the block plays inside
+ *   its rectangle, so also offer opening it in full screen
  * @returns {string[]} BLOCK_ACTIONS values, in menu order
  */
-export function getBlockActions(areaProps, { isReaderMode, canShowInList }) {
+export function getBlockActions(
+  areaProps,
+  { isReaderMode, canShowInList, canPlayInline = false }
+) {
   if (!areaProps) return [];
 
   if (isReaderMode) {
-    return areaProps.blockId ? [BLOCK_ACTIONS.PLAY] : [];
+    if (!areaProps.blockId) return [];
+    return canPlayInline
+      ? [BLOCK_ACTIONS.PLAY, BLOCK_ACTIONS.PLAY_FULLSCREEN]
+      : [BLOCK_ACTIONS.PLAY];
   }
 
   const actions = [];

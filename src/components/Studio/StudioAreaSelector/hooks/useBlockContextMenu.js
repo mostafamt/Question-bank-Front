@@ -3,6 +3,8 @@ import useLongPress from "./useLongPress";
 import { useStore } from "../../../../store/store";
 import { DELETED } from "../../../../utils/ocr";
 import { determineModalForArea } from "../../services/modal.service";
+import { getInlinePlayMode } from "../../services/inlinePlayback.service";
+import { useInlinePlaybackContext } from "../../context/InlinePlaybackContext";
 import { findAreaIndexAtPoint } from "../utils/hitTest";
 import {
   BLOCK_ACTIONS,
@@ -49,6 +51,9 @@ const useBlockContextMenu = ({
   longPressEnabled = true,
 }) => {
   const openModal = useStore((s) => s.openModal);
+  // Reader: blocks playing inside their rectangle (useInlinePlayback)
+  const inlinePlayback = useInlinePlaybackContext();
+  const activeInlineBlockId = inlinePlayback?.active?.blockId;
   // { anchorPosition, area, areaProps, actions }
   const [menu, setMenu] = useState(null);
 
@@ -90,18 +95,40 @@ const useBlockContextMenu = ({
       if (idx === -1) return false; // empty page: keep the browser's menu
 
       const areaProps = pageProps[idx];
-      const actions = getBlockActions(areaProps, { isReaderMode, canShowInList });
+      // A block playing inline keeps the browser's menu (video controls etc.)
+      if (isReaderMode && areaProps?.blockId === activeInlineBlockId) {
+        return false;
+      }
+      const area = pageAreas[idx];
+      const actions = getBlockActions(areaProps, {
+        isReaderMode,
+        canShowInList,
+        canPlayInline:
+          isReaderMode &&
+          Boolean(inlinePlayback) &&
+          Boolean(getInlinePlayMode(areaProps, area)),
+      });
       if (!actions.length) return false;
 
       setMenu({
         anchorPosition: { top: clientY, left: clientX },
-        area: pageAreas[idx],
+        area,
         areaProps,
         actions,
       });
       return true;
     },
-    [enabled, imageRef, areas, areasProperties, activePage, isReaderMode, canShowInList]
+    [
+      enabled,
+      imageRef,
+      areas,
+      areasProperties,
+      activePage,
+      isReaderMode,
+      canShowInList,
+      inlinePlayback,
+      activeInlineBlockId,
+    ]
   );
 
   const { handlers: longPressHandlers, isNativeMenuDuplicate } = useLongPress({
@@ -139,6 +166,9 @@ const useBlockContextMenu = ({
 
       if (isReaderMode) {
         if (action === BLOCK_ACTIONS.PLAY) onPlayBlock?.(area, areaProps);
+        if (action === BLOCK_ACTIONS.PLAY_FULLSCREEN) {
+          inlinePlayback?.openFullscreen(areaProps);
+        }
         return;
       }
 
@@ -168,7 +198,15 @@ const useBlockContextMenu = ({
           break;
       }
     },
-    [menu, isReaderMode, onPlayBlock, openModal, updateAreaPropertyById, onClickDeleteArea]
+    [
+      menu,
+      isReaderMode,
+      onPlayBlock,
+      inlinePlayback,
+      openModal,
+      updateAreaPropertyById,
+      onClickDeleteArea,
+    ]
   );
 
   const areaProps = menu?.areaProps;

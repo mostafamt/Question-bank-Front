@@ -237,6 +237,23 @@
   }
 }
 
+// Reader: plain reading view (no toolbar, no editor frame)
+.read-only {
+  height: auto;
+  max-height: 80vh;
+
+  .editor {
+    height: auto;
+    max-height: 65vh;
+    overflow-y: auto;
+  }
+
+  :global(.ql-container.ql-snow) {
+    border: 0;
+    font-size: 1rem;
+  }
+}
+
 // Full screen: the editor fills the dialog instead of a fixed 300px
 :global(.is-fullscreen) .quill-modal {
   height: auto;

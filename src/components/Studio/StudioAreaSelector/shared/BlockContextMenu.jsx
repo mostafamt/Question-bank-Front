@@ -10,6 +10,7 @@ import {
   DeleteForever,
   Edit,
   FormatListBulleted,
+  OpenInFull,
   PlayArrow,
 } from "@mui/icons-material";
 import { BLOCK_ACTIONS } from "../utils/blockActions";
@@ -24,6 +25,10 @@ const ACTION_DISPLAY = {
   [BLOCK_ACTIONS.PLAY]: {
     label: "Play",
     icon: <PlayArrow fontSize="small" sx={{ color: grey[700] }} />,
+  },
+  [BLOCK_ACTIONS.PLAY_FULLSCREEN]: {
+    label: "Open in full screen",
+    icon: <OpenInFull fontSize="small" sx={{ color: grey[700] }} />,
   },
   [BLOCK_ACTIONS.EDIT]: {
     label: "Edit",

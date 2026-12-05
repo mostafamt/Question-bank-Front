@@ -12,15 +12,17 @@ import { STUDIO_MODALS, determineModalForArea } from "../services/modal.service"
  * @param {Object} params - Hook parameters
  * @param {Function} params.openModal - Function to open modals
  * @param {Function} params.setFormState - Function to set form state in store
+ * @param {Function} [params.playInline] - Reader: (area, areaProps) => boolean;
+ *   plays the block inside its rectangle on the page, false → use the modal
  * @returns {Object} Play block handlers
  */
-const usePlayBlock = ({ openModal, setFormState }) => {
+const usePlayBlock = ({ openModal, setFormState, playInline }) => {
   /**
-   * Handle playing a block - opens appropriate modal based on type
+   * Open the block in the modal for its type (also "Open in full screen")
    * @param {Object} area - Area coordinates
    * @param {Object} areaProps - Area properties
    */
-  const onPlayBlock = React.useCallback(
+  const playInModal = React.useCallback(
     (area, areaProps) => {
       if (!areaProps) return;
 
@@ -49,12 +51,29 @@ const usePlayBlock = ({ openModal, setFormState }) => {
             text: areaProps.text,
             typeOfLabel: areaProps.typeOfLabel,
             image: areaProps.image,
+            label: areaProps.label,
           },
-          updateAreaPropertyById: () => {}, // Read-only in reader mode
+          updateAreaPropertyById: () => {},
+          readOnly: true,
         });
       }
     },
     [openModal, setFormState]
+  );
+
+  /**
+   * Handle playing a block - inside its rectangle when it can, otherwise in
+   * the modal for its type
+   * @param {Object} area - Area coordinates
+   * @param {Object} areaProps - Area properties
+   */
+  const onPlayBlock = React.useCallback(
+    (area, areaProps) => {
+      if (!areaProps) return;
+      if (playInline?.(area, areaProps)) return;
+      playInModal(area, areaProps);
+    },
+    [playInline, playInModal]
   );
 
   /**
@@ -81,6 +100,7 @@ const usePlayBlock = ({ openModal, setFormState }) => {
 
   return {
     onPlayBlock,
+    playInModal,
     isBlockPlayable,
     getPlayLabel,
   };
