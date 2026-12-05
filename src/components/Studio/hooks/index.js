@@ -47,3 +47,6 @@ export { default as useRecalculateOnResize } from "./useRecalculateOnResize";
 
 // Two-finger pinch zoom for the page
 export { default as usePinchZoom } from "./usePinchZoom";
+
+// Scroll past the page edge to move to the next / previous page
+export { default as useScrollPageNavigation } from "./useScrollPageNavigation";

@@ -27,6 +27,7 @@ import BookmarkIcon from "@mui/icons-material/Bookmark";
 import BookmarkBorderIcon from "@mui/icons-material/BookmarkBorder";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
 import CheckIcon from "@mui/icons-material/Check";
+import SwipeVerticalIcon from "@mui/icons-material/SwipeVertical";
 
 import styles from "./styles.module.scss";
 import { useAppMode } from "../../utils/tabFiltering";
@@ -62,6 +63,9 @@ const ImageActions = React.forwardRef((props, ref) => {
     // separate OCR language select is hidden
     ocrLanguage,
     setOcrLanguage,
+    // Scroll past the page edge to change pages (see useScrollPageNavigation)
+    scrollPageNav,
+    onToggleScrollPageNav,
   } = props;
 
   const [oldAreas, setOldAreas] = React.useState(areas?.[activePage] || []);
@@ -200,6 +204,10 @@ const ImageActions = React.forwardRef((props, ref) => {
 
   const pageCount = pages?.length ?? 0;
 
+  const scrollPageNavLabel = scrollPageNav
+    ? "Turn off scroll to change page"
+    : "Turn on scroll to change page";
+
   const separator = isDesktop ? (
     <div>
       <span>|</span>
@@ -332,6 +340,15 @@ const ImageActions = React.forwardRef((props, ref) => {
             </ListItemIcon>
             <ListItemText>Reset zoom</ListItemText>
           </MenuItem>
+          {onToggleScrollPageNav && (
+            <MenuItem onClick={fromOverflow(onToggleScrollPageNav)}>
+              <ListItemIcon>
+                <SwipeVerticalIcon fontSize="small" />
+              </ListItemIcon>
+              <ListItemText>Scroll to change page</ListItemText>
+              {scrollPageNav && <CheckIcon fontSize="small" sx={{ ml: 2 }} />}
+            </MenuItem>
+          )}
           {isReaderMode && (
             <MenuItem onClick={fromOverflow(onClickToggleVirutalBlocks)}>
               <ListItemIcon>
@@ -426,6 +443,18 @@ const ImageActions = React.forwardRef((props, ref) => {
             <LastPageIcon fontSize={iconFontSize} />
           </IconButton>
         </Tooltip>
+        {onToggleScrollPageNav && (
+          <Tooltip title={scrollPageNavLabel}>
+            <IconButton
+              aria-label="Scroll to change page"
+              aria-pressed={Boolean(scrollPageNav)}
+              onClick={onToggleScrollPageNav}
+              color={scrollPageNav ? "primary" : "default"}
+            >
+              <SwipeVerticalIcon fontSize={iconFontSize} />
+            </IconButton>
+          </Tooltip>
+        )}
       </div>
       {separator}
 

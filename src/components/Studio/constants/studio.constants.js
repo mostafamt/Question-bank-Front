@@ -32,6 +32,22 @@ export const PINCH_ZOOM = {
 };
 
 /**
+ * Scroll past the top / bottom of the page to move to the previous / next page
+ */
+export const SCROLL_PAGE_NAV = {
+  /** Distance (px) from the edge that still counts as "at the edge" */
+  EDGE_TOLERANCE: 2,
+  /** Wheel delta (px) to accumulate past the edge before the page changes */
+  OVERSCROLL_THRESHOLD: 150,
+  /** Idle time (ms) between wheel events that resets the accumulator */
+  ACCUMULATOR_RESET_MS: 300,
+  /** Input is ignored this long (ms) after a page change (trackpad inertia) */
+  PAGE_CHANGE_COOLDOWN_MS: 600,
+  /** Finger travel (px) at the edge that changes the page */
+  TOUCH_SWIPE_THRESHOLD: 80,
+};
+
+/**
  * Local storage keys
  */
 export const STORAGE_KEYS = {
@@ -45,6 +61,8 @@ export const STORAGE_KEYS = {
   READER_ENRICHING: "reader_enriching",
   /** Reader narration speed (global, not per chapter) */
   READER_NARRATION_RATE: "reader_narration_rate",
+  /** Scroll past the page edge to change pages, "true" | "false" (global) */
+  SCROLL_PAGE_NAV: "scroll_page_nav",
   /** Logged-in session: { token, user } from POST /login */
   AUTH: "auth",
 };

@@ -5,6 +5,17 @@ import ImageActions from "../../ImageActions/ImageActions";
 import styles from "./studioEditor.module.scss";
 import StudioAreaSelector from "../StudioAreaSelector/StudioAreaSelector";
 import usePinchZoom from "../hooks/usePinchZoom";
+import useScrollPageNavigation from "../hooks/useScrollPageNavigation";
+import { STORAGE_KEYS } from "../constants";
+
+// On unless the user turned it off
+const readScrollPageNav = () => {
+  try {
+    return localStorage.getItem(STORAGE_KEYS.SCROLL_PAGE_NAV) !== "false";
+  } catch {
+    return true;
+  }
+};
 
 const StudioEditor = React.memo(
   React.forwardRef((props, ref) => {
@@ -40,6 +51,26 @@ const StudioEditor = React.memo(
       onZoomed: onImageLoad,
     });
 
+    const [scrollPageNav, setScrollPageNav] = React.useState(readScrollPageNav);
+    const toggleScrollPageNav = React.useCallback(() => {
+      setScrollPageNav((prev) => {
+        try {
+          localStorage.setItem(STORAGE_KEYS.SCROLL_PAGE_NAV, `${!prev}`);
+        } catch {
+          // Not saved; the toggle still works for this session
+        }
+        return !prev;
+      });
+    }, []);
+
+    useScrollPageNavigation({
+      scrollRef: editorRef,
+      activePageIndex: activePage,
+      pageCount: pages?.length ?? 0,
+      changePage: onClickImage,
+      enabled: scrollPageNav,
+    });
+
     React.useImperativeHandle(ref, () => {
       return {
         studioEditorSelectorRef: studioEditorSelectorRef,
@@ -66,6 +97,8 @@ const StudioEditor = React.memo(
           publishLanguage={publishLanguage}
           ocrLanguage={ocrLanguage}
           setOcrLanguage={setOcrLanguage}
+          scrollPageNav={scrollPageNav}
+          onToggleScrollPageNav={toggleScrollPageNav}
         />
         <StudioAreaSelector
           {...props}
