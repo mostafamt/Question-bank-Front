@@ -14,10 +14,18 @@
  */
 
 import {
+  clampPercentCoords,
   convertPercentageToPixels,
+  isValidPercentCoords,
   preserveMetadata,
   validateDimensions,
 } from "../../../utils/coordinates";
+
+/** Outline for blocks whose saved coordinates are outside the page */
+export const INVALID_AREA_STYLE = {
+  outline: "3px dashed #d32f2f",
+  outlineOffset: "2px",
+};
 
 /**
  * @typedef {Object} RefValidationResult
@@ -273,13 +281,22 @@ export function processPageAreas(pageAreas, pageProperties, dimensions) {
       };
     }
 
+    // Invalid coordinates (e.g. px saved as "percentage") are drawn at a
+    // clamped placeholder position, but the original values stay in the
+    // _percent* metadata so they are never silently saved as a guess — the
+    // author has to move or redraw the block.
+    const isInvalid = !isValidPercentCoords(percentCoords);
+    const displayCoords = isInvalid
+      ? clampPercentCoords(percentCoords)
+      : percentCoords;
+
     // Create a temporary area with percentage coordinates for conversion
     const areaForConversion = {
       ...area,
-      _percentX: percentCoords.x,
-      _percentY: percentCoords.y,
-      _percentWidth: percentCoords.width,
-      _percentHeight: percentCoords.height,
+      _percentX: displayCoords.x,
+      _percentY: displayCoords.y,
+      _percentWidth: displayCoords.width,
+      _percentHeight: displayCoords.height,
     };
 
     try {
@@ -290,7 +307,21 @@ export function processPageAreas(pageAreas, pageProperties, dimensions) {
       );
 
       // Preserve metadata from original area
-      return preserveMetadata(areaForConversion, convertedArea);
+      const processed = preserveMetadata(areaForConversion, convertedArea);
+      if (!isInvalid) {
+        const { _invalidCoords, areaStyle, ...valid } = processed;
+        return valid;
+      }
+      return {
+        ...processed,
+        _percentX: percentCoords.x,
+        _percentY: percentCoords.y,
+        _percentWidth: percentCoords.width,
+        _percentHeight: percentCoords.height,
+        _invalidCoords: true,
+        // Applied by the area selector library to the area's box
+        areaStyle: INVALID_AREA_STYLE,
+      };
     } catch (error) {
       console.error(`Error converting area ${areaIdx}:`, error);
       // Return original area if conversion fails

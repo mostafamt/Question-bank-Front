@@ -58,6 +58,8 @@ const ReaderModeRenderer = React.forwardRef(
         {areas[activePage]?.map((area, idx) => {
           const areaProps = areasProperties[activePage]?.[idx];
           if (!areaProps?.blockId) return null;
+          // Saved outside the page — its position is only a placeholder
+          if (area._invalidCoords) return null;
           const isHighlighted = areaProps.blockId === highlightedBlockId;
 
           return (

@@ -18,6 +18,13 @@ import {
 import { TIMEOUTS } from "../constants";
 import { capturePageSnapshot } from "../services/pageCapture.service";
 import { submitPages } from "../../../api/bookapi";
+import { isValidPercentCoords } from "../../../utils/coordinates";
+
+/** Blocks that would be saved with coordinates outside the page */
+export const findBlocksWithInvalidCoords = (pageAreasProperties = []) =>
+  pageAreasProperties.filter(
+    (block) => block.status !== DELETED && !isValidPercentCoords(block)
+  );
 
 const useAreaManagement = ({
   pages,
@@ -35,6 +42,7 @@ const useAreaManagement = ({
   pageContainerRef,
   setShowBlocksStyling,
   chapterId,
+  isReaderMode = false,
 }) => {
   // Store raw pages for deferred conversion (% → px on first image load)
   const rawPagesRef = React.useRef(pages);
@@ -160,6 +168,18 @@ const useAreaManagement = ({
   React.useEffect(() => {
     recalculateAreasRef.current = recalculateAreas;
   });
+
+  // Tell the author when the page has blocks saved outside the page; they are
+  // shown at a placeholder position (see processPageAreas)
+  const invalidAreasCount =
+    areas[activePageIndex]?.filter((area) => area._invalidCoords).length ?? 0;
+  React.useEffect(() => {
+    if (isReaderMode || !invalidAreasCount) return;
+    toast.warning(
+      `${invalidAreasCount} block(s) on this page have an invalid saved position. They are outlined in red — move or redraw them, then save.`,
+      { toastId: `invalid-coords-${activePageId}` }
+    );
+  }, [isReaderMode, invalidAreasCount, activePageId]);
 
   const updateAreaProperty = React.useCallback(
     (idx, property) => {
@@ -427,6 +447,17 @@ const useAreaManagement = ({
   };
 
   const onClickSubmit = async () => {
+    // Never send coordinates outside the page (e.g. px labelled "percentage")
+    const invalidBlocks = findBlocksWithInvalidCoords(
+      areasProperties[activePageIndex]
+    );
+    if (invalidBlocks.length) {
+      toast.error(
+        `${invalidBlocks.length} block(s) have an invalid position (red dashed outline). Move or redraw them before saving.`
+      );
+      return;
+    }
+
     setLoadingSubmit(true);
     if (subObject) {
       const id = await handleSubmit(areasProperties[activePageIndex]);

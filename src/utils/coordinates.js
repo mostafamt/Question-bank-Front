@@ -271,3 +271,90 @@ export function normalizeArea(area) {
     _percentHeight: area._percentHeight,
   };
 }
+
+/** Rounding slack (percentage points) allowed past the page edges */
+export const PERCENT_TOLERANCE = 0.5;
+
+/** Size given to an invalid block whose own width/height can't be used */
+const FALLBACK_PERCENT_SIZE = { width: 20, height: 5 };
+
+/**
+ * Percentage coordinates of an area as they should be saved.
+ *
+ * The area selector reports the area being drawn/moved in "%", but leaves
+ * every other area as-is — in px after the % → px display conversion. For
+ * those, the percentages live in the `_percent*` metadata.
+ *
+ * @param {Area} area
+ * @returns {{x: number, y: number, width: number, height: number}}
+ */
+export function getPercentCoords(area) {
+  if (area.unit === "%") {
+    return { x: area.x, y: area.y, width: area.width, height: area.height };
+  }
+  return {
+    x: area._percentX ?? area.x,
+    y: area._percentY ?? area.y,
+    width: area._percentWidth ?? area.width,
+    height: area._percentHeight ?? area.height,
+  };
+}
+
+/**
+ * Whether percentage coordinates describe a box inside the page.
+ *
+ * @param {{x: number, y: number, width: number, height: number}} coords
+ * @param {number} [tolerance=PERCENT_TOLERANCE]
+ * @returns {boolean}
+ */
+export function isValidPercentCoords(coords, tolerance = PERCENT_TOLERANCE) {
+  if (!coords) return false;
+  const { x, y, width, height } = coords;
+  if (![x, y, width, height].every(Number.isFinite)) return false;
+  return (
+    x >= -tolerance &&
+    y >= -tolerance &&
+    width >= 0 &&
+    height >= 0 &&
+    x + width <= 100 + tolerance &&
+    y + height <= 100 + tolerance
+  );
+}
+
+const clampAxis = (start, size, fallbackSize) => {
+  const usableSize =
+    Number.isFinite(size) && size > 0 && size <= 100 ? size : fallbackSize;
+  const usableStart = Number.isFinite(start) ? start : 0;
+  return {
+    start: Math.min(Math.max(usableStart, 0), 100 - usableSize),
+    size: usableSize,
+  };
+};
+
+/**
+ * Pull invalid percentage coordinates back inside the page, for display
+ * only — the original values are not recoverable (they were most likely px
+ * measured against an unknown image size), so this is a placeholder position
+ * the author can then fix.
+ *
+ * @param {{x: number, y: number, width: number, height: number}} coords
+ * @returns {{x: number, y: number, width: number, height: number}}
+ */
+export function clampPercentCoords(coords) {
+  const horizontal = clampAxis(
+    coords?.x,
+    coords?.width,
+    FALLBACK_PERCENT_SIZE.width
+  );
+  const vertical = clampAxis(
+    coords?.y,
+    coords?.height,
+    FALLBACK_PERCENT_SIZE.height
+  );
+  return {
+    x: horizontal.start,
+    y: vertical.start,
+    width: horizontal.size,
+    height: vertical.size,
+  };
+}

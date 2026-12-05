@@ -2,6 +2,7 @@ import Tesseract from "tesseract.js";
 import { trimText } from "./data";
 import { useStore } from "../store/store";
 import { v4 as uuidv4 } from "uuid";
+import { getPercentCoords } from "./coordinates";
 
 export const ocr = async (language = "eng", dataUrl) => {
   let text = "";
@@ -155,10 +156,8 @@ export const updateAreasProperties = (
     newAreas = [
       ...newAreas,
       {
-        x: areas[activePage][block].x,
-        y: areas[activePage][block].y,
-        width: areas[activePage][block].width,
-        height: areas[activePage][block].height,
+        // Always percentages: areas not being edited are in px for display
+        ...getPercentCoords(areas[activePage][block]),
         id: areasProperties[activePage][block].id,
         color: areasProperties[activePage][block].color,
         loading: areasProperties[activePage][block].loading,
@@ -181,10 +180,7 @@ export const updateAreasProperties = (
     newAreas = [
       ...newAreas,
       {
-        x: areas[activePage][areas[activePage].length - 1].x,
-        y: areas[activePage][areas[activePage].length - 1].y,
-        width: areas[activePage][areas[activePage].length - 1].width,
-        height: areas[activePage][areas[activePage].length - 1].height,
+        ...getPercentCoords(areas[activePage][areas[activePage].length - 1]),
         id: uuidv4(),
         color: null,
         loading: false,

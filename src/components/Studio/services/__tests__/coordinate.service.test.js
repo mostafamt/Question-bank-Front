@@ -795,3 +795,54 @@ describe("processPageAreas on resize", () => {
     expect(area).toMatchObject({ x: 100, y: 280, width: 300, height: 560 });
   });
 });
+
+describe("processPageAreas with invalid saved coordinates", () => {
+  const dimensions = { clientWidth: 1000, clientHeight: 1000 };
+  const broken = {
+    x: 343.19,
+    y: 389.77,
+    width: 170.44,
+    height: 32.38,
+    _unit: "percentage",
+    _percentX: 343.19,
+    _percentY: 389.77,
+    _percentWidth: 170.44,
+    _percentHeight: 32.38,
+  };
+
+  it("shows the block at a clamped position and flags it", () => {
+    const [area] = processPageAreas([broken], [], dimensions);
+    expect(area._invalidCoords).toBe(true);
+    expect(area.areaStyle).toBeDefined();
+    expect(area.x).toBeCloseTo(800);
+    expect(area.width).toBeCloseTo(200);
+    expect(area.y).toBeCloseTo(676.2);
+    expect(area.height).toBeCloseTo(323.8);
+  });
+
+  it("keeps the original values so they are not saved as a guess", () => {
+    const [area] = processPageAreas([broken], [], dimensions);
+    expect(area).toMatchObject({
+      _percentX: 343.19,
+      _percentY: 389.77,
+      _percentWidth: 170.44,
+      _percentHeight: 32.38,
+    });
+  });
+
+  it("clears the flag once the coordinates are valid", () => {
+    const fixed = {
+      ...broken,
+      _invalidCoords: true,
+      areaStyle: { outline: "x" },
+      _percentX: 10,
+      _percentY: 10,
+      _percentWidth: 20,
+      _percentHeight: 5,
+    };
+    const [area] = processPageAreas([fixed], [], dimensions);
+    expect(area._invalidCoords).toBeUndefined();
+    expect(area.areaStyle).toBeUndefined();
+    expect(area).toMatchObject({ x: 100, y: 100, width: 200, height: 50 });
+  });
+});

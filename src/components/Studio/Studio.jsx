@@ -168,6 +168,7 @@ const Studio = (props) => {
     pageContainerRef,
     setShowBlocksStyling,
     chapterId,
+    isReaderMode,
   });
 
   // Keep recalculateAreas ref updated (to avoid dependency in useEffect)

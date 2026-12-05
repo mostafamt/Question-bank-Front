@@ -8,6 +8,7 @@ import CheckIcon from "@mui/icons-material/Check";
 import styles from "./studioAreaSelector.module.scss";
 import VirtualBlocks from "../../VirtualBlocks/VirtualBlocks";
 import { constructBoxColors } from "../services/styling.service";
+import { INVALID_AREA_STYLE } from "../services/coordinate.service";
 import { hexToRgbA } from "../../../utils/helper";
 import { useAppMode } from "../../../utils/tabFiltering";
 import { WHITE_PAGE_FALLBACK } from "../constants";
@@ -115,6 +116,8 @@ const StudioAreaSelector = React.memo(
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
+          // Saved outside the page; shown at a placeholder position
+          ...(area._invalidCoords && INVALID_AREA_STYLE),
         };
 
         // Only add border and background if showBlocksStyling is true
