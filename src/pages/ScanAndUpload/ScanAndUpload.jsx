@@ -175,6 +175,8 @@ const ScanAndUpload = () => {
       ...(pageUrl && { pageUrl }),
       blocks,
       ...(formattedVBlocks && { v_blocks: [formattedVBlocks] }),
+      // Save into the same language the author's pages were loaded in
+      ...(shouldQueryByLanguage && { language: contentLanguage }),
     };
 
     const id = await saveBlocks(data);
