@@ -21,6 +21,7 @@ import { useForm } from "react-hook-form";
 import styles from "./list.module.scss";
 import { LEFT_TAB_NAMES, RIGHT_TAB_NAMES } from "../../Studio/constants";
 import GlossaryListItem from "../GlossaryListItem/GlossaryListItem";
+import GlossaryLookup from "../GlossaryLookup/GlossaryLookup";
 import ReaderEnrichingItems from "../ReaderEnrichingItems/ReaderEnrichingItems";
 import { deriveEnrichingContentName } from "./enrichingContent.utils";
 import { getTabLabel } from "../../../utils/tabFiltering";
@@ -74,6 +75,7 @@ const List = (props) => {
   });
 
   const [objects, setObjects] = React.useState([]);
+  const formRef = React.useRef(null);
 
   const mutation = useMutation({
     mutationFn: (bodyData) => updateTabObjects(chapterId, tab.name, bodyData),
@@ -277,6 +279,68 @@ const List = (props) => {
     [navigateToBlock, changePageById]
   );
 
+  // Reader lookup: expand and scroll to the chapter term matching the word
+  const handleGlossaryLookup = React.useCallback(
+    (word) => {
+      const visible = objects.filter((item) => item.status !== "deleted");
+      const idx = visible.findIndex(
+        (item) => item.term?.trim().toLowerCase() === word.toLowerCase()
+      );
+      if (idx === -1) return;
+
+      setOpen((prevState) => {
+        const next = [...prevState];
+        next[idx] = true;
+        return next;
+      });
+      formRef.current
+        ?.querySelector(`[data-glossary-idx="${idx}"]`)
+        ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    },
+    [objects]
+  );
+
+  // Author lookup: update the matching term, or add the word as a new term
+  const handleAddLookedUpTerm = React.useCallback(
+    ({ term, definition }) => {
+      const key = term.trim().toLowerCase();
+      const existing = objects.find(
+        (item) =>
+          item.status !== "deleted" && item.term?.trim().toLowerCase() === key
+      );
+
+      if (existing) {
+        setObjects((prevState) =>
+          prevState.map((obj) =>
+            obj._id === existing._id ? { ...obj, definition } : obj
+          )
+        );
+        return;
+      }
+
+      setObjects((prevState) => [
+        ...prevState,
+        {
+          _id: Date.now().toString(), // Temporary ID for local use
+          isNew: true,
+          term,
+          definition,
+          references: [],
+        },
+      ]);
+      setOpen((prevState) => [...prevState, true]);
+    },
+    [objects]
+  );
+
+  const glossaryTerms = React.useMemo(
+    () =>
+      objects
+        .filter((item) => item.status !== "deleted")
+        .map((item) => item.term?.trim().toLowerCase()),
+    [objects]
+  );
+
   const onSubmitHandler = async () => {
     if (saveItems) {
       await saveItems(objects);
@@ -377,6 +441,7 @@ const List = (props) => {
 
   return (
     <form
+      ref={formRef}
       onSubmit={handleSubmit(onSubmitHandler)}
       className={styles["illustrative-interactions"]}
     >
@@ -393,6 +458,14 @@ const List = (props) => {
             </IconButton>
           </Tooltip>
         </div>
+      )}
+      {tab.name === RIGHT_TAB_NAMES.GLOSSARY_KEYWORDS.name && (
+        <GlossaryLookup
+          chapterId={chapterId}
+          onLookup={handleGlossaryLookup}
+          onAdd={reader ? undefined : handleAddLookedUpTerm}
+          existingTerms={glossaryTerms}
+        />
       )}
       <ul>{objectsList}</ul>
 

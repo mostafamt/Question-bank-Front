@@ -58,7 +58,7 @@ const GlossaryListItem = (props) => {
   };
 
   return (
-    <div>
+    <div data-glossary-idx={idx}>
       <ListItemButton onClick={() => handleClick(idx)} sx={{ p: 0 }}>
         <ListItemIcon sx={{ minWidth: 0 }}>
           {open[idx] ? <ExpandLess /> : <ExpandMore />}
