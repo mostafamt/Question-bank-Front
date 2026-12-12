@@ -100,7 +100,7 @@ const BookForm = ({ form, setForm, titleError, setTitleError, disabled }) => {
       </Box>
       <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
         <Button component="label" variant="outlined" disabled={disabled}>
-          {form.file ? "Replace PDF" : "Upload PDF"}
+          {form.file ? "Replace Book Preface" : "Upload Book Preface"}
           <VisuallyHiddenInput
             type="file"
             accept="application/pdf"
