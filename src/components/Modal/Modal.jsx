@@ -28,6 +28,7 @@ import AudioPlayerModal from "./AudioPlayerModal/AudioPlayerModal";
 import SelectFromLibraryModal from "./SelectFromLibraryModal/SelectFromLibraryModal";
 import ImportPagesModal from "./ImportPagesModal";
 import AddChapterModal from "./AddChapterModal/AddChapterModal";
+import AddBookModal from "./AddBookModal/AddBookModal";
 import CustomTabModal from "./CustomTabModal/CustomTabModal";
 import "./modal.scss";
 
@@ -82,6 +83,12 @@ const Modal = () => {
   if (name === "add-chapter") {
     return (
       <AddChapterModal open={opened} handleCloseModal={closeModal} {...props} />
+    );
+  }
+
+  if (name === "add-book") {
+    return (
+      <AddBookModal open={opened} handleCloseModal={closeModal} {...props} />
     );
   }
 

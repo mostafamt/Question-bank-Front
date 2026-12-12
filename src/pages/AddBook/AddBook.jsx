@@ -1,6 +1,6 @@
 import React from "react";
 import { useForm } from "react-hook-form";
-import Select from "../../components/Select/Select";
+import BookSelect from "../../components/BookSelect/BookSelect";
 import ChapterSelect from "../../components/ChapterSelect/ChapterSelect";
 import {
   getBooks,
@@ -145,6 +145,26 @@ const AddBook = () => {
     handleSubmit((values) => handleBookAuthor(values, code))();
   };
 
+  const handleSelectBook = (id) => {
+    setValue("book", id, { shouldValidate: true });
+    // The previous chapter belongs to the old book.
+    setValue("chapter", "");
+  };
+
+  const handleNewBook = () => {
+    openModal("add-book", {
+      onBookCreated: (newBook) => {
+        // Show the new title right away, then refetch the real list.
+        queryClient.setQueryData(["books"], (old = []) => [...old, newBook]);
+        queryClient.invalidateQueries({ queryKey: ["books"] });
+        setValue("book", newBook._id, { shouldValidate: true });
+        setValue("chapter", newBook.prefaceChapterId ?? "", {
+          shouldValidate: !!newBook.prefaceChapterId,
+        });
+      },
+    });
+  };
+
   const handleBlankChapter = () => {
     const bookId = watch("book");
     openModal("add-chapter", {
@@ -186,19 +206,18 @@ const AddBook = () => {
           <legend>Select SAieBooks</legend>
           <div>
             <div className={styles.row}>
-              <Select
+              {/* hidden input so react-hook-form tracks the book value */}
+              <input type="hidden" {...register("book", { required: true })} />
+
+              <BookSelect
                 label="Book"
-                name="book"
-                register={register}
-                errors={errors}
+                books={books}
+                value={watch("book")}
                 loading={isLoadingBooks}
-              >
-                {books?.map((book) => (
-                  <option key={book._id} value={book._id}>
-                    {book.title}
-                  </option>
-                ))}
-              </Select>
+                onSelect={handleSelectBook}
+                onNewBook={handleNewBook}
+                error={errors?.book?.type}
+              />
 
               {/* hidden input so react-hook-form tracks the chapter value */}
               <input type="hidden" {...register("chapter", { required: true })} />

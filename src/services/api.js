@@ -157,6 +157,12 @@ export const getGlossaryAndKeywords = async () => {
   }
 };
 
+// Throws on failure so callers decide how to show the error.
+export const lookupGlossaryWord = async ({ word, chapterId }) => {
+  const res = await axios2.post("/glossary/lookup", { word, chapterId });
+  return res.data;
+};
+
 export const getExercises = async (chapterId) => {
   try {
     const res = await axios2.get(`/chapters/${chapterId}/exercises`);

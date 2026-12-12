@@ -112,6 +112,18 @@ export const createChapter = async (payload) => {
   return res.data;
 };
 
+export const createBook = async (payload) => {
+  const formData = new FormData();
+  Object.entries(payload).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== "") {
+      formData.append(key, value);
+    }
+  });
+
+  const res = await axios.post("/books", formData);
+  return res.data;
+};
+
 export const copyChapter = async ({ bookId, chapterId }) => {
   const res = await axios.post("/chapters/copy", { bookId, chapterId });
   return res.data;
