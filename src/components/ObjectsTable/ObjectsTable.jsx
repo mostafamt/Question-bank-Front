@@ -1,4 +1,4 @@
-import { Radio } from "@mui/material";
+import { Radio, Tooltip } from "@mui/material";
 import React from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { fetchObjects } from "../../services/api";
@@ -50,9 +50,23 @@ const ObjectsTable = (props) => {
     {
       field: "name",
       headerName: "Title",
-      width: 300,
+      flex: 1,
+      minWidth: 400,
       renderCell: (params) => {
-        return <Link to={`/show/${params.id}`}>{params.row.name}</Link>;
+        return (
+          <Tooltip title={params.row.name ?? ""} placement="bottom-start">
+            <Link
+              to={`/show/${params.id}`}
+              style={{
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {params.row.name}
+            </Link>
+          </Tooltip>
+        );
       },
     },
     {

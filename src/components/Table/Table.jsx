@@ -11,7 +11,7 @@ import {
 } from "@mui/x-data-grid";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import styles from "./table.module.scss";
-import { Button, IconButton, MenuItem, Radio } from "@mui/material";
+import { Button, IconButton, MenuItem, Radio, Tooltip } from "@mui/material";
 import { RadioButtonCheckedRounded, Delete } from "@mui/icons-material";
 import axios from "../../axios";
 import { fetchObjects, getObject } from "../../services/api";
@@ -133,9 +133,23 @@ export default function DataTable(props) {
     {
       field: "name",
       headerName: "Title",
-      width: 200,
+      flex: 1,
+      minWidth: 400,
       renderCell: (params) => {
-        return <Link to={`/show/${params.id}`}>{params.row.name}</Link>;
+        return (
+          <Tooltip title={params.row.name ?? ""} placement="bottom-start">
+            <Link
+              to={`/show/${params.id}`}
+              style={{
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {params.row.name}
+            </Link>
+          </Tooltip>
+        );
       },
     },
     {
