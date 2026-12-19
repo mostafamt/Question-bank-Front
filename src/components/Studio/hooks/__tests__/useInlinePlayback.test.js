@@ -105,4 +105,69 @@ describe("useInlinePlayback", () => {
     });
     expect(result.current.active).toBeNull();
   });
+
+  describe("click outside", () => {
+    const click = (element, init = {}) =>
+      act(() => {
+        element.dispatchEvent(
+          new MouseEvent("click", { bubbles: true, button: 0, ...init })
+        );
+      });
+
+    const mount = (html) => {
+      const element = document.createElement("div");
+      element.innerHTML = html;
+      document.body.appendChild(element);
+      return element.firstElementChild;
+    };
+
+    afterEach(() => {
+      document.body.innerHTML = "";
+    });
+
+    const playing = () => {
+      const hook = setup();
+      act(() => {
+        hook.result.current.playInline(area, audioBlock);
+      });
+      return hook;
+    };
+
+    it("closes the player on a click outside the blocks", () => {
+      const { result } = playing();
+      click(mount("<p>page margin</p>"));
+      expect(result.current.active).toBeNull();
+    });
+
+    it("keeps it open for clicks in the player, on a block, or in a popup", () => {
+      const { result } = playing();
+      [
+        '<div data-inline-player=""><button>Play</button></div>',
+        '<button data-block-id="b2"></button>',
+        '<div class="MuiPopover-root"><li>Open in full screen</li></div>',
+        '<div class="MuiModal-root"><button>OK</button></div>',
+        '<div class="modal"><button>OK</button></div>',
+      ].forEach((html) => {
+        const element = mount(html);
+        click(element.querySelector("button, li") || element);
+      });
+      expect(result.current.active).not.toBeNull();
+    });
+
+    it("ignores non-primary buttons", () => {
+      const { result } = playing();
+      click(mount("<p>page margin</p>"), { button: 2 });
+      expect(result.current.active).not.toBeNull();
+    });
+
+    it("stops listening once the player is closed", () => {
+      const spy = jest.spyOn(document, "removeEventListener");
+      const { result } = playing();
+      act(() => {
+        result.current.stopInline();
+      });
+      expect(spy).toHaveBeenCalledWith("click", expect.any(Function), true);
+      spy.mockRestore();
+    });
+  });
 });

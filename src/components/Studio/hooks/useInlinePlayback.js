@@ -1,9 +1,9 @@
 /**
  * @file useInlinePlayback.js
  * @description Reader: which block is playing inside its rectangle on the
- * page. One block at a time; stops on page change and Esc; pauses reader
- * narration / music when a block starts, and stops the block when either of
- * them is started again.
+ * page. One block at a time; stops on page change, Esc and a click outside
+ * the blocks; pauses reader narration / music when a block starts, and stops
+ * the block when either of them is started again.
  * See docs/2026-12-05/INLINE_BLOCK_PLAYBACK_PLAN.md
  */
 
@@ -15,6 +15,20 @@ import {
 import { NARRATION_STATUS } from "./useReaderNarration";
 
 const { PLAYING } = NARRATION_STATUS;
+
+/**
+ * Clicks that keep the player open: the player itself, another block (it
+ * starts that block instead), and popups such as the block context menu or
+ * the full screen modal, which render outside the page.
+ */
+const KEEP_OPEN_ON_CLICK = [
+  "[data-inline-player]",
+  "[data-block-id]",
+  ".MuiPopover-root",
+  ".MuiModal-root",
+  ".MuiPopper-root",
+  ".modal",
+].join(", ");
 
 /** Focus the block's page button again (it replaces the closed player) */
 const focusBlockButton = (blockId) => {
@@ -91,6 +105,20 @@ const useInlinePlayback = ({ activePageIndex, enabled, readerAudio }) => {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
+  }, [active, stopInline]);
+
+  // A click anywhere but a block closes the player
+  React.useEffect(() => {
+    if (!active) return undefined;
+    const onClick = (event) => {
+      if (event.button !== 0) return;
+      if (event.target?.closest?.(KEEP_OPEN_ON_CLICK)) return;
+      stopInline();
+    };
+    // Capture: runs before the target's handlers (and their stopPropagation),
+    // while menus closing on this click are still in the DOM
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
   }, [active, stopInline]);
 
   // Narration / music started again → stop the block. Only a change *to*
