@@ -114,6 +114,17 @@
         "component": "ExerciseTab",
         "enabled": true,
         "description": "Exercise sets with multiple questions"
+      },
+      {
+        "id": "special-tabs",
+        "label": { "en": "Special Tabs", "ar": "تبويبات خاصة" },
+        "modes": ["reader", "studio"],
+        "position": "left",
+        "order": 7,
+        "component": "SpecialTabsPanel",
+        "enabled": true,
+        "requiresSpecialTabs": true,
+        "description": "The chapter's special tabs (from the chapter API), picked from a drawer"
       }
     ],
     "right": [

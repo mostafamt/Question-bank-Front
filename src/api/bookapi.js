@@ -34,6 +34,12 @@ export const getTestChapters = async (id) => {
   return chapters;
 };
 
+/** Full chapter document, including its `specialTabs` */
+export const getChapter = async (chapterId) => {
+  const res = await axios.get(`/chapters/${chapterId}`);
+  return res.data;
+};
+
 export const getChapterPages = async (id) => {
   const res = await axios.get(`/pages?chapterId=${id}`);
   return res.data;

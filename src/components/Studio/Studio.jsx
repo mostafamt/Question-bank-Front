@@ -30,6 +30,7 @@ import useStudioColumns from "./hooks/useStudioColumns";
 import useReaderAudioEngine from "./hooks/useReaderAudioEngine";
 import useRecalculateOnResize from "./hooks/useRecalculateOnResize";
 import useCustomTabs from "../../hooks/useCustomTabs";
+import useChapterSpecialTabs from "../../hooks/useChapterSpecialTabs";
 import ReaderAudioContext from "./context/ReaderAudioContext";
 import InlinePlaybackContext from "./context/InlinePlaybackContext";
 import useInlinePlayback from "./hooks/useInlinePlayback";
@@ -383,6 +384,10 @@ const Studio = (props) => {
   // Author-defined tabs for this book (see docs/2026-11-28/CUSTOM_BOOK_TABS_PLAN.md)
   const { customTabs, updateTab, deleteTab, moveTab } = useCustomTabs(bookId);
 
+  // Backend-defined tabs for this chapter, shown in one "Special Tabs" tab
+  // (see docs/2026-12-19/SPECIAL_TABS_PLAN.md)
+  const { specialTabs } = useChapterSpecialTabs(chapterId);
+
   const {
     leftColumns,
     rightColumns,
@@ -409,6 +414,7 @@ const Studio = (props) => {
     insertPageLocally,
     reorderPages,
     customTabs,
+    specialTabs,
   });
 
   // Edit/move/hide/delete from a custom tab's "⋮" menu (authors only)

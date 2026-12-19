@@ -8,6 +8,7 @@ import ExerciseTab from "../components/ExerciseTab/ExerciseTab";
 import { LEFT_TAB_NAMES, RIGHT_TAB_NAMES } from "../constants";
 import { getTabsForSidebar } from "../../../utils/tabFiltering";
 import { buildCustomTabColumn } from "./custom.columns";
+import SpecialTabsPanel from "../../SpecialTabs/SpecialTabsPanel";
 
 export const buildLeftColumns = ({
   pages,
@@ -26,6 +27,7 @@ export const buildLeftColumns = ({
   hightBlock,
   onPageDeleted,
   customTabs,
+  specialTabs = [],
 }) => {
   // Create navigation function that combines page change and highlighting
   const navigateToBlock = (pageId, blockId) => {
@@ -35,7 +37,9 @@ export const buildLeftColumns = ({
   };
 
   // Get filtered tabs for studio mode
-  const tabConfigs = getTabsForSidebar("left", "studio", customTabs);
+  const tabConfigs = getTabsForSidebar("left", "studio", customTabs, {
+    hasSpecialTabs: specialTabs.length > 0,
+  });
 
   // Map tab configs to column objects
   return tabConfigs
@@ -131,6 +135,20 @@ export const buildLeftColumns = ({
             id: config.id,
             label: config.label,
             component: <ExerciseTab chapterId={chapterId} />,
+          };
+
+        case "special-tabs":
+          return {
+            id: config.id,
+            label: config.label,
+            component: (
+              <SpecialTabsPanel
+                // New chapter: start again from its first special tab
+                key={chapterId}
+                specialTabs={specialTabs}
+                navigateToBlock={navigateToBlock}
+              />
+            ),
           };
 
         default:

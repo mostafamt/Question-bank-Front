@@ -20,6 +20,7 @@ import {
 
 // Stable default so the column memos don't recompute on every render
 const NO_CUSTOM_TABS = [];
+const NO_SPECIAL_TABS = [];
 
 /**
  * Hook for building and managing Studio columns
@@ -36,6 +37,8 @@ const NO_CUSTOM_TABS = [];
  * @param {Object} params.rightColumnProps - Props for right column (studio mode)
  * @param {Object[]} [params.customTabs] - The book's custom tabs (from useCustomTabs);
  *   must be a stable reference (react-query data) to avoid re-render loops
+ * @param {Object[]} [params.specialTabs] - The chapter's special tabs (from
+ *   useChapterSpecialTabs); must be a stable reference too
  * @returns {Object} Column configurations and tab state
  */
 const useStudioColumns = ({
@@ -56,6 +59,7 @@ const useStudioColumns = ({
   insertPageLocally,
   reorderPages,
   customTabs = NO_CUSTOM_TABS,
+  specialTabs = NO_SPECIAL_TABS,
 }) => {
   // Store callback functions in refs to avoid dependency changes
   const changePageByIdRef = useRef(changePageById);
@@ -117,6 +121,7 @@ const useStudioColumns = ({
         chapterId,
         thumbnailsRef,
         customTabs,
+        specialTabs,
       });
     }
 
@@ -137,6 +142,7 @@ const useStudioColumns = ({
       hightBlock: hightBlockRef.current,
       onPageDeleted,
       customTabs,
+      specialTabs,
     });
   }, [
     isReaderMode,
@@ -154,6 +160,7 @@ const useStudioColumns = ({
     reorderPages,
     onPageDeleted,
     customTabs,
+    specialTabs,
   ]);
 
   // Store rightColumnProps in ref for stable access

@@ -7,6 +7,7 @@ import ChatTab from "../components/ChatTab/ChatTab";
 import { LEFT_TAB_NAMES, RIGHT_TAB_NAMES } from "../constants";
 import { getTabsForSidebar } from "../../../utils/tabFiltering";
 import { buildCustomTabColumn } from "./custom.columns";
+import SpecialTabsPanel from "../../SpecialTabs/SpecialTabsPanel";
 
 /**
  * Build left columns for Book/Reader mode
@@ -20,6 +21,7 @@ import { buildCustomTabColumn } from "./custom.columns";
  * @param {string} params.chapterId - Current chapter ID
  * @param {Object} params.thumbnailsRef - Ref for thumbnails component
  * @param {Array} [params.customTabs] - The book's custom tabs
+ * @param {Array} [params.specialTabs] - The chapter's special tabs
  * @returns {Array} Array of column configurations
  */
 export const buildReaderLeftColumns = ({
@@ -32,9 +34,12 @@ export const buildReaderLeftColumns = ({
   chapterId,
   thumbnailsRef,
   customTabs,
+  specialTabs = [],
 }) => {
   // Get filtered tabs for reader mode
-  const tabConfigs = getTabsForSidebar("left", "reader", customTabs);
+  const tabConfigs = getTabsForSidebar("left", "reader", customTabs, {
+    hasSpecialTabs: specialTabs.length > 0,
+  });
 
   // Map tab configs to column objects
   return tabConfigs
@@ -120,6 +125,20 @@ export const buildReaderLeftColumns = ({
             id: config.id,
             label: config.label,
             component: <ChatTab chapterId={chapterId} />,
+          };
+
+        case "special-tabs":
+          return {
+            id: config.id,
+            label: config.label,
+            component: (
+              <SpecialTabsPanel
+                // New chapter: start again from its first special tab
+                key={chapterId}
+                specialTabs={specialTabs}
+                navigateToBlock={navigateToBlock}
+              />
+            ),
           };
 
         default:

@@ -19,6 +19,7 @@ import PublicIcon from "@mui/icons-material/Public";
 import PaletteIcon from "@mui/icons-material/Palette";
 import MusicNoteIcon from "@mui/icons-material/MusicNote";
 import ExtensionIcon from "@mui/icons-material/Extension";
+import TabIcon from "@mui/icons-material/Tab";
 
 /**
  * Icons an author can pick for a custom tab. The key is what the custom tabs
@@ -63,6 +64,7 @@ export const getColumnIcon = (id, iconKey) => {
     "composite-blocks": ContentCopyIcon,
     "exercise-left": ContentCopyIcon,
     "exercise-right": ContentCopyIcon,
+    "special-tabs": TabIcon,
   };
 
   // Built-in icon, then custom tab icon, then the fallback

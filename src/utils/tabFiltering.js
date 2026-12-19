@@ -94,6 +94,9 @@ export const filterTabsByMode = (tabs, mode) => {
  * @param {'left' | 'right'} position - Sidebar position
  * @param {'reader' | 'studio'} mode - Current app mode
  * @param {Array} [customTabs] - The book's custom tabs (from useCustomTabs)
+ * @param {Object} [options]
+ * @param {boolean} [options.hasSpecialTabs] - The chapter has special tabs;
+ *   tabs marked `requiresSpecialTabs` are hidden otherwise
  * @returns {Array} Filtered and sorted tabs for the sidebar
  *
  * @example
@@ -106,8 +109,15 @@ export const filterTabsByMode = (tabs, mode) => {
  * const rightTabs = getTabsForSidebar('right', 'studio');
  * // Returns: [TOC, Glossary, Illustrative, Block Authoring, Composite Blocks]
  */
-export const getTabsForSidebar = (position, mode, customTabs = []) => {
-  const tabs = tabsConfig.tabs[position] || [];
+export const getTabsForSidebar = (
+  position,
+  mode,
+  customTabs = [],
+  { hasSpecialTabs = false } = {}
+) => {
+  const tabs = (tabsConfig.tabs[position] || []).filter(
+    (tab) => hasSpecialTabs || !tab.requiresSpecialTabs
+  );
   const custom = customTabs
     .filter((tab) => tab.position === position)
     .map(toCustomTabConfig);

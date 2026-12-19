@@ -1,0 +1,45 @@
+// The drawer is positioned against this box, so it needs room to open
+.special-tabs {
+  position: relative;
+  min-height: 320px;
+  height: 100%;
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  border-bottom: 1px solid #ddd;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 4px;
+  cursor: pointer;
+
+  &:hover {
+    background-color: rgba(0, 0, 0, 0.04);
+  }
+}
+
+.body {
+  padding: 0.75rem;
+}
+
+.description {
+  margin-bottom: 0.75rem;
+  white-space: pre-line;
+}
+
+.drawer-title {
+  display: block;
+  padding: 0.75rem 1rem 0;
+  color: #666;
+}
