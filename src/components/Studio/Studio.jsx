@@ -390,7 +390,6 @@ const Studio = (props) => {
     setActiveLeftTab,
     activeRightTab,
     setActiveRightTab,
-    openColumnWhenReady,
   } = useStudioColumns({
     isReaderMode,
     pages,
@@ -411,25 +410,6 @@ const Studio = (props) => {
     reorderPages,
     customTabs,
   });
-
-  /**
-   * Open the "Add tab" dialog (authors only).
-   * @param {"left"|"right"} [position] - Sidebar; omitted on phones
-   * @param {(tab: Object) => void} [onCreated] - e.g. open the panel drawer
-   */
-  const onAddTab = React.useCallback(
-    (position, onCreated) => {
-      openModal("custom-tab", {
-        bookId,
-        position,
-        onSaved: (tab) => {
-          openColumnWhenReady(tab.position, tab.key);
-          onCreated?.(tab);
-        },
-      });
-    },
-    [openModal, bookId, openColumnWhenReady]
-  );
 
   // Edit/move/hide/delete from a custom tab's "⋮" menu (authors only)
   const customTabActions = React.useMemo(
@@ -560,7 +540,6 @@ const Studio = (props) => {
           rightColumns={rightColumns}
           activeRightTab={activeRightTab}
           setActiveRightTab={setActiveRightTab}
-          onAddTab={isReaderMode || !bookId ? undefined : onAddTab}
           customTabActions={
             isReaderMode || !bookId ? undefined : customTabActions
           }

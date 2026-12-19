@@ -10,11 +10,11 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { buildCustomTabColumn } from "./custom.columns";
 import { toCustomTabConfig } from "../../../utils/tabFiltering";
+import { getCustomTabItems } from "../../../services/customTabs.api";
 import {
-  createCustomTab,
-  getCustomTabItems,
-} from "../../../services/customTabs.api";
-import { resetCustomTabsMock } from "../../../services/mocks/customTabs.mock";
+  resetCustomTabsMock,
+  seedCustomTabsMock,
+} from "../../../services/mocks/customTabs.mock";
 import { useStore } from "../../../store/store";
 
 jest.mock("react-toastify", () => ({
@@ -52,8 +52,10 @@ beforeEach(() => {
   useStore.setState({ openModal, language: "en" });
 });
 
+const seedTab = (body) => seedCustomTabsMock(BOOK, [body])[0];
+
 test("objects tab: pick items, submit, and they load again", async () => {
-  const tab = await createCustomTab(BOOK, {
+  const tab = seedTab({
     label: { en: "Drills" },
     contentType: "objects",
     position: "left",
@@ -96,7 +98,7 @@ test("objects tab: pick items, submit, and they load again", async () => {
 });
 
 test("picked items survive Studio rebuilding the columns", async () => {
-  const tab = await createCustomTab(BOOK, {
+  const tab = seedTab({
     label: { en: "Drills" },
     contentType: "objects",
     position: "right",
@@ -131,7 +133,7 @@ test("picked items survive Studio rebuilding the columns", async () => {
 });
 
 test("mixed tab: add a link, submit, and it loads again", async () => {
-  const tab = await createCustomTab(BOOK, {
+  const tab = seedTab({
     label: { en: "Extras" },
     contentType: "mixed",
     position: "right",
@@ -163,7 +165,7 @@ test("mixed tab: add a link, submit, and it loads again", async () => {
 });
 
 test("reader sees saved items read-only, with no + or Submit", async () => {
-  const tab = await createCustomTab(BOOK, {
+  const tab = seedTab({
     label: { en: "Drills" },
     contentType: "objects",
     position: "left",

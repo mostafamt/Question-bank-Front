@@ -15,7 +15,6 @@ const STORAGE_KEY = "custom-tabs-mock-v1";
 const MOCK_DELAY_MS = 300;
 
 export const CUSTOM_TAB_KEY_PREFIX = "custom-";
-export const MAX_CUSTOM_TABS_PER_SIDE = 5;
 export const CUSTOM_TAB_POSITIONS = ["left", "right"];
 export const CUSTOM_TAB_CONTENT_TYPES = ["objects", "mixed"];
 export const CUSTOM_TAB_MODES = ["studio", "reader"];
@@ -111,44 +110,6 @@ export const mockGetCustomTabs = async (bookId) => {
   return clone(sortTabs(db.tabs.filter((t) => t.bookId === bookId)));
 };
 
-export const mockCreateCustomTab = async (bookId, body) => {
-  await delay();
-  const db = readDb();
-  const position = body.position;
-  const sameSide = db.tabs.filter(
-    (t) => t.bookId === bookId && t.position === position
-  );
-
-  if (sameSide.length >= MAX_CUSTOM_TABS_PER_SIDE) {
-    throw mockError(
-      400,
-      `A sidebar can have at most ${MAX_CUSTOM_TABS_PER_SIDE} custom tabs`
-    );
-  }
-
-  const _id = uuidv4();
-  const now = new Date().toISOString();
-  const tab = {
-    _id,
-    bookId,
-    key: `${CUSTOM_TAB_KEY_PREFIX}${_id}`,
-    label: normalizeLabel(body.label),
-    icon: body.icon || "Bookmark",
-    contentType: body.contentType || "objects",
-    position,
-    order: sameSide.reduce((max, t) => Math.max(max, t.order), 0) + 1,
-    modes: body.modes || ["studio", "reader"],
-    enabled: true,
-    createdAt: now,
-    updatedAt: now,
-  };
-
-  validateTab(db, bookId, tab);
-  db.tabs.push(tab);
-  writeDb(db);
-  return clone(tab);
-};
-
 // position, order and key are managed by the server and cannot be patched
 const PATCHABLE_FIELDS = ["label", "icon", "contentType", "modes", "enabled"];
 
@@ -227,6 +188,43 @@ export const mockSaveCustomTabItems = async (chapterId, tabId, items) => {
   db.items[itemsKey(chapterId, tabId)] = clone(items);
   writeDb(db);
   return { message: "Tab content saved" };
+};
+
+/**
+ * Test/dev helper: store tabs for a book directly. Authors can no longer add
+ * tabs from the UI, so this is the only way to create them in the mock.
+ * @param {string} bookId
+ * @param {Object[]} tabs - Partial tabs; label.en and position are needed
+ * @returns {Object[]} The stored tabs
+ */
+export const seedCustomTabsMock = (bookId, tabs) => {
+  const db = readDb();
+  const now = new Date().toISOString();
+  const seeded = tabs.map((body) => {
+    const _id = body._id || uuidv4();
+    const sameSide = db.tabs.filter(
+      (t) => t.bookId === bookId && t.position === body.position
+    );
+    const tab = {
+      _id,
+      bookId,
+      key: `${CUSTOM_TAB_KEY_PREFIX}${_id}`,
+      label: normalizeLabel(body.label),
+      icon: body.icon || "Bookmark",
+      contentType: body.contentType || "objects",
+      position: body.position,
+      order: sameSide.reduce((max, t) => Math.max(max, t.order), 0) + 1,
+      modes: body.modes || ["studio", "reader"],
+      enabled: true,
+      createdAt: now,
+      updatedAt: now,
+    };
+    validateTab(db, bookId, tab);
+    db.tabs.push(tab);
+    return tab;
+  });
+  writeDb(db);
+  return clone(seeded);
 };
 
 /** Test/dev helper: wipe all mock data */

@@ -1,7 +1,7 @@
 /**
  * @file customTabs.i18n.js
  * @description English/Arabic UI strings for the custom tabs feature
- * ("+" button, add/edit dialog, "⋮" menu, scroll arrows, toasts).
+ * (edit dialog, "⋮" menu, scroll arrows, toasts).
  * The app has no i18n library; like tab labels ({ en, ar } + getTabLabel),
  * strings are picked by the store's `language`, falling back to English.
  */
@@ -11,13 +11,10 @@ import { useStore } from "../store/store";
 
 export const CUSTOM_TABS_STRINGS = {
   en: {
-    addTab: "Add tab",
-    sideFull: "This panel already has {max} custom tabs",
     scrollUp: "Scroll tabs up",
     scrollDown: "Scroll tabs down",
 
     // Dialog
-    addTitle: "Add Tab",
     editTitle: "Edit Tab",
     close: "Close",
     labelEn: "Label (English)",
@@ -28,13 +25,8 @@ export const CUSTOM_TABS_STRINGS = {
     contentObjects: "Objects (like Recalls)",
     contentMixed: "Mixed: text, links, files, objects (like Enriching Content)",
     contentLocked: "The content type cannot be changed after the tab is created.",
-    panel: "Panel",
-    leftPanel: "Left panel",
-    rightPanel: "Right panel",
-    full: "(full)",
     visibleInReader: "Visible in Reader",
     cancel: "Cancel",
-    add: "Add",
     save: "Save",
     errLabelRequired: "English label is required",
     errLabelMax: "Label must be {max} characters or less",
@@ -72,18 +64,14 @@ export const CUSTOM_TABS_STRINGS = {
     emptyReader: "Nothing here yet.",
 
     // Toasts
-    tabAdded: "Tab added",
     tabUpdated: "Tab updated",
     tabDeleted: "Tab deleted",
     tabContentSaved: "Tab content saved",
   },
   ar: {
-    addTab: "إضافة تبويب",
-    sideFull: "تحتوي هذه اللوحة بالفعل على {max} تبويبات مخصصة",
     scrollUp: "تمرير التبويبات لأعلى",
     scrollDown: "تمرير التبويبات لأسفل",
 
-    addTitle: "إضافة تبويب",
     editTitle: "تعديل التبويب",
     close: "إغلاق",
     labelEn: "الاسم (بالإنجليزية)",
@@ -94,13 +82,8 @@ export const CUSTOM_TABS_STRINGS = {
     contentObjects: "عناصر تفاعلية (مثل تذكر)",
     contentMixed: "متنوع: نصوص، روابط، ملفات، عناصر (مثل إثرائيات)",
     contentLocked: "لا يمكن تغيير نوع المحتوى بعد إنشاء التبويب.",
-    panel: "اللوحة",
-    leftPanel: "اللوحة اليسرى",
-    rightPanel: "اللوحة اليمنى",
-    full: "(ممتلئة)",
     visibleInReader: "ظاهر في وضع القراءة",
     cancel: "إلغاء",
-    add: "إضافة",
     save: "حفظ",
     errLabelRequired: "الاسم بالإنجليزية مطلوب",
     errLabelMax: "يجب ألا يزيد الاسم عن {max} حرفًا",
@@ -134,7 +117,6 @@ export const CUSTOM_TABS_STRINGS = {
     emptyAuthor: "لا توجد عناصر بعد. اضغط + لإضافة عناصر.",
     emptyReader: "لا يوجد محتوى بعد.",
 
-    tabAdded: "تمت إضافة التبويب",
     tabUpdated: "تم تحديث التبويب",
     tabDeleted: "تم حذف التبويب",
     tabContentSaved: "تم حفظ محتوى التبويب",

@@ -1,7 +1,7 @@
 /**
  * @file CustomTabModal.jsx
- * @description Add or edit an author-defined custom tab for a book.
- * Opened with openModal("custom-tab", { bookId, position, tab?, onSaved }).
+ * @description Edit an author-defined custom tab for a book.
+ * Opened with openModal("custom-tab", { bookId, tab }).
  * See docs/2026-11-28/CUSTOM_BOOK_TABS_PLAN.md (§3.1, Phase 4).
  */
 
@@ -38,21 +38,13 @@ import {
   CUSTOM_TAB_ICONS,
   DEFAULT_CUSTOM_TAB_ICON,
 } from "../../../utils/book-icons";
-import {
-  MAX_CUSTOM_TABS_PER_SIDE,
-  MAX_CUSTOM_TAB_LABEL_LENGTH,
-} from "../../../services/customTabs.api";
+import { MAX_CUSTOM_TAB_LABEL_LENGTH } from "../../../services/customTabs.api";
 import { useCustomTabsText } from "../../../utils/customTabs.i18n";
 
 // label: key in customTabs.i18n
 const CONTENT_TYPE_OPTIONS = [
   { value: "objects", label: "contentObjects" },
   { value: "mixed", label: "contentMixed" },
-];
-
-const POSITION_OPTIONS = [
-  { value: "left", label: "leftPanel" },
-  { value: "right", label: "rightPanel" },
 ];
 
 // Refs are read at validation time: labels that load after the dialog opens
@@ -76,7 +68,6 @@ const buildSchema = (otherLabelsRef, tRef) => {
     labelAr: yup.string().trim().max(MAX_CUSTOM_TAB_LABEL_LENGTH, maxMessage),
     icon: yup.string().required(),
     contentType: yup.string().oneOf(CONTENT_TYPE_OPTIONS.map((o) => o.value)),
-    position: yup.string().oneOf(POSITION_OPTIONS.map((o) => o.value)),
     showInReader: yup.boolean(),
   });
 };
@@ -86,27 +77,21 @@ const buildSchema = (otherLabelsRef, tRef) => {
  * @param {boolean} props.open
  * @param {Function} props.handleCloseModal
  * @param {string} props.bookId
- * @param {"left"|"right"} [props.position] - Sidebar the "+" was clicked in;
- *   when missing (phone), the author picks it
- * @param {Object} [props.tab] - Existing custom tab: edit mode
- * @param {(tab: Object) => void} [props.onSaved] - Called with the saved tab
+ * @param {Object} props.tab - The custom tab to edit
  */
 const CustomTabModal = ({
   open,
   handleCloseModal,
   bookId,
-  position,
   tab,
-  onSaved,
 }) => {
-  const isEdit = Boolean(tab);
-  const { customTabs, createTab, updateTab } = useCustomTabs(bookId);
+  const { customTabs, updateTab } = useCustomTabs(bookId);
   const { t } = useCustomTabsText();
 
   const otherLabels = React.useMemo(
     () =>
       customTabs
-        .filter((other) => other._id !== tab?._id)
+        .filter((other) => other._id !== tab._id)
         .map((other) => other.label.en.toLowerCase()),
     [customTabs, tab]
   );
@@ -116,54 +101,30 @@ const CustomTabModal = ({
   tRef.current = t;
   const [schema] = React.useState(() => buildSchema(otherLabelsRef, tRef));
 
-  const sideCount = (side) =>
-    customTabs.filter((other) => other.position === side).length;
-  const isSideFull = (side) => sideCount(side) >= MAX_CUSTOM_TABS_PER_SIDE;
-
-  const defaultPosition =
-    tab?.position ||
-    position ||
-    POSITION_OPTIONS.find((o) => !isSideFull(o.value))?.value ||
-    "left";
-
   const {
     control,
     handleSubmit,
-    watch,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: yupResolver(schema),
     defaultValues: {
-      labelEn: tab?.label.en || "",
-      labelAr: tab?.label.ar || "",
-      icon: tab?.icon || DEFAULT_CUSTOM_TAB_ICON,
-      contentType: tab?.contentType || "objects",
-      position: defaultPosition,
-      showInReader: tab ? tab.modes.includes("reader") : true,
+      labelEn: tab.label.en || "",
+      labelAr: tab.label.ar || "",
+      icon: tab.icon || DEFAULT_CUSTOM_TAB_ICON,
+      contentType: tab.contentType || "objects",
+      showInReader: tab.modes.includes("reader"),
     },
   });
-
-  const selectedPosition = watch("position");
-  const sideFull = !isEdit && isSideFull(selectedPosition);
 
   const onSubmit = async (values) => {
     const label = { en: values.labelEn.trim(), ar: values.labelAr.trim() };
     const modes = values.showInReader ? ["studio", "reader"] : ["studio"];
 
-    const saved = isEdit
-      ? await updateTab(tab._id, { label, icon: values.icon, modes })
-      : await createTab({
-          label,
-          icon: values.icon,
-          contentType: values.contentType,
-          position: values.position,
-          modes,
-        });
+    const saved = await updateTab(tab._id, { label, icon: values.icon, modes });
 
     // On failure the API layer already showed a toast; keep the dialog open
     if (!saved) return;
     handleCloseModal();
-    onSaved?.(saved);
   };
 
   return (
@@ -181,7 +142,7 @@ const CustomTabModal = ({
             alignItems: "center",
           }}
         >
-          {isEdit ? t("editTitle") : t("addTitle")}
+          {t("editTitle")}
           <Tooltip title={t("close")}>
             <span>
               <IconButton
@@ -275,7 +236,7 @@ const CustomTabModal = ({
               name="contentType"
               control={control}
               render={({ field }) => (
-                <FormControl fullWidth disabled={isSubmitting || isEdit}>
+                <FormControl fullWidth disabled>
                   <InputLabel id="custom-tab-content-type">
                     {t("content")}
                   </InputLabel>
@@ -290,39 +251,10 @@ const CustomTabModal = ({
                       </MenuItem>
                     ))}
                   </Select>
-                  {isEdit && <FormHelperText>{t("contentLocked")}</FormHelperText>}
+                  <FormHelperText>{t("contentLocked")}</FormHelperText>
                 </FormControl>
               )}
             />
-
-            {/* The "+" decides the sidebar; only the phone menu has no side */}
-            {!isEdit && !position && (
-              <Controller
-                name="position"
-                control={control}
-                render={({ field }) => (
-                  <FormControl fullWidth disabled={isSubmitting}>
-                    <InputLabel id="custom-tab-position">{t("panel")}</InputLabel>
-                    <Select
-                      {...field}
-                      labelId="custom-tab-position"
-                      label={t("panel")}
-                    >
-                      {POSITION_OPTIONS.map((option) => (
-                        <MenuItem
-                          key={option.value}
-                          value={option.value}
-                          disabled={isSideFull(option.value)}
-                        >
-                          {t(option.label)}
-                          {isSideFull(option.value) ? ` ${t("full")}` : ""}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
-                )}
-              />
-            )}
 
             <Controller
               name="showInReader"
@@ -340,12 +272,6 @@ const CustomTabModal = ({
                 />
               )}
             />
-
-            {sideFull && (
-              <FormHelperText error>
-                {t("sideFull", { max: MAX_CUSTOM_TABS_PER_SIDE })}
-              </FormHelperText>
-            )}
           </Box>
         </DialogContent>
         <Divider sx={{ borderColor: "#777" }} />
@@ -360,14 +286,14 @@ const CustomTabModal = ({
           <Button
             type="submit"
             variant="contained"
-            disabled={isSubmitting || sideFull}
+            disabled={isSubmitting}
             startIcon={
               isSubmitting ? (
                 <CircularProgress size={16} color="inherit" />
               ) : null
             }
           >
-            {isEdit ? t("save") : t("add")}
+            {t("save")}
           </Button>
         </DialogActions>
       </form>

@@ -7,10 +7,10 @@ test("every English string has an Arabic translation", () => {
 });
 
 test("fills placeholders and falls back to English", () => {
-  expect(translateCustomTabs("ar", "sideFull", { max: 5 })).toBe(
-    "تحتوي هذه اللوحة بالفعل على 5 تبويبات مخصصة"
+  expect(translateCustomTabs("ar", "errLabelMax", { max: 40 })).toBe(
+    "يجب ألا يزيد الاسم عن 40 حرفًا"
   );
-  expect(translateCustomTabs("fr", "addTab")).toBe("Add tab");
+  expect(translateCustomTabs("fr", "editTitle")).toBe("Edit Tab");
   expect(translateCustomTabs("en", "deleteTitle", { name: "Notes" })).toBe(
     "Delete “Notes”?"
   );

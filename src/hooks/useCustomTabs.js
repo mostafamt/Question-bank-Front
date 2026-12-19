@@ -8,7 +8,6 @@ import { useCallback, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getCustomTabs,
-  createCustomTab,
   updateCustomTab,
   reorderCustomTabs,
   deleteCustomTab,
@@ -32,7 +31,7 @@ const orThrow = (result) => {
  * @param {string} bookId
  * @returns {{
  *   customTabs: Object[], leftCustomTabs: Object[], rightCustomTabs: Object[],
- *   createTab: Function, updateTab: Function, deleteTab: Function,
+ *   updateTab: Function, deleteTab: Function,
  *   moveTab: Function, isLoading: boolean, isSaving: boolean
  * }}
  */
@@ -62,11 +61,6 @@ const useCustomTabs = (bookId) => {
     () => queryClient.invalidateQueries({ queryKey }),
     [queryClient, queryKey]
   );
-
-  const createMutation = useMutation({
-    mutationFn: async (body) => orThrow(await createCustomTab(bookId, body)),
-    onSuccess: invalidate,
-  });
 
   const updateMutation = useMutation({
     mutationFn: async ({ tabId, patch }) =>
@@ -109,12 +103,6 @@ const useCustomTabs = (bookId) => {
   });
 
   // The callbacks resolve to the result, or null on failure (already toasted)
-  const { mutateAsync: create } = createMutation;
-  const createTab = useCallback(
-    (body) => create(body).catch(() => null),
-    [create]
-  );
-
   const { mutateAsync: update } = updateMutation;
   const updateTab = useCallback(
     (tabId, patch) => update({ tabId, patch }).catch(() => null),
@@ -155,13 +143,11 @@ const useCustomTabs = (bookId) => {
     customTabs,
     leftCustomTabs,
     rightCustomTabs,
-    createTab,
     updateTab,
     deleteTab,
     moveTab,
     isLoading,
     isSaving:
-      createMutation.isPending ||
       updateMutation.isPending ||
       deleteMutation.isPending ||
       reorderMutation.isPending,

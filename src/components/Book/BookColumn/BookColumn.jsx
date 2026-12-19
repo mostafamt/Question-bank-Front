@@ -1,6 +1,5 @@
 import React from "react";
 import { IconButton, Tooltip } from "@mui/material";
-import AddIcon from "@mui/icons-material/Add";
 import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import BookColumnHeader from "../BookColumnHeader/BookColumnHeader";
@@ -12,7 +11,6 @@ import useScrollEdges from "../../../hooks/useScrollEdges";
 import { getColumnIcon } from "../../../utils/book-icons";
 import { getTabLabel } from "../../../utils/tabFiltering";
 import { useStore } from "../../../store/store";
-import { MAX_CUSTOM_TABS_PER_SIDE } from "../../../services/customTabs.api";
 import { useCustomTabsText } from "../../../utils/customTabs.i18n";
 
 import styles from "./bookColumn.module.scss";
@@ -27,8 +25,6 @@ const BookColumn = (props) => {
     responsive = false,
     side = "left",
     navigationKey,
-    // Authors only: (position, onCreated) => void, shows the "+" add tab button
-    onAddTab,
     // Authors only: edit/move/hide/delete for custom tabs (CustomTabMenu)
     customTabActions,
   } = props;
@@ -50,13 +46,6 @@ const BookColumn = (props) => {
   // Tooltips point toward the editor. MUI doesn't flip `placement` in RTL,
   // where the "left" column is drawn on the right.
   const tooltipPlacement = (side === "left") !== isRtl ? "right" : "left";
-
-  const isSideFull =
-    COLUMNS.filter((column) => column.isCustom).length >=
-    MAX_CUSTOM_TABS_PER_SIDE;
-  const addTabTitle = isSideFull
-    ? t("sideFull", { max: MAX_CUSTOM_TABS_PER_SIDE })
-    : t("addTab");
 
   const onChangeActiveTab = (tab) => {
     setActiveTab(tab);
@@ -101,26 +90,6 @@ const BookColumn = (props) => {
             </Tooltip>
           );
         })}
-        {onAddTab && (
-          <Tooltip
-            title={addTabTitle}
-            placement={tooltipPlacement}
-          >
-            {/* span: a disabled button fires no events for the Tooltip */}
-            <span>
-              <IconButton
-                aria-label={t("addTab")}
-                color="primary"
-                disabled={isSideFull}
-                className={styles["add-tab-rail"]}
-                // The new tab opens once it exists; show it in the drawer
-                onClick={() => onAddTab(side, () => setDrawerOpen(true))}
-              >
-                <AddIcon />
-              </IconButton>
-            </span>
-          </Tooltip>
-        )}
         <PanelSheet
           anchor={side}
           open={drawerOpen && Boolean(activeColumn)}
@@ -188,29 +157,6 @@ const BookColumn = (props) => {
                 </button>
               );
             })}
-            {onAddTab && (
-              <Tooltip
-                title={addTabTitle}
-                placement={tooltipPlacement}
-              >
-                <span>
-                  <button
-                    type="button"
-                    className={styles["add-tab"]}
-                    aria-label={t("addTab")}
-                    disabled={isSideFull}
-                    // Opening the column resizes the editor, so re-measure the
-                    // page areas after the new tab has opened
-                    onClick={() =>
-                      onAddTab(side, () => setTimeout(() => onImageLoad(), 100))
-                    }
-                  >
-                    <span>{t("addTab")}</span>
-                    <AddIcon />
-                  </button>
-                </span>
-              </Tooltip>
-            )}
           </div>
         </div>
         {/* Overlaid on a fade so they take no space; shown only when needed */}

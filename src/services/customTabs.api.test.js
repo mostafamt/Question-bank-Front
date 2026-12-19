@@ -1,6 +1,5 @@
 import {
   getCustomTabs,
-  createCustomTab,
   updateCustomTab,
   reorderCustomTabs,
   deleteCustomTab,
@@ -11,7 +10,7 @@ import {
 } from "./customTabs.api";
 import {
   resetCustomTabsMock,
-  MAX_CUSTOM_TABS_PER_SIDE,
+  seedCustomTabsMock,
 } from "./mocks/customTabs.mock";
 import { toast } from "react-toastify";
 
@@ -33,6 +32,9 @@ const newTab = (overrides = {}) => ({
   ...overrides,
 });
 
+const seedTab = (overrides, bookId = BOOK) =>
+  seedCustomTabsMock(bookId, [newTab(overrides)])[0];
+
 beforeEach(() => {
   resetCustomTabsMock();
   jest.clearAllMocks();
@@ -42,8 +44,8 @@ test("uses the mock when the flag is not set to false", () => {
   expect(USE_CUSTOM_TABS_MOCK).toBe(true);
 });
 
-test("creates a tab with server-managed fields", async () => {
-  const tab = await createCustomTab(BOOK, newTab());
+test("stored tabs have server-managed fields", async () => {
+  const tab = seedTab();
 
   expect(tab).toMatchObject({
     bookId: BOOK,
@@ -58,7 +60,7 @@ test("creates a tab with server-managed fields", async () => {
 });
 
 test("tabs are scoped per book and persist in localStorage", async () => {
-  await createCustomTab(BOOK, newTab());
+  seedTab();
 
   expect(await getCustomTabs(OTHER_BOOK)).toEqual([]);
   expect(window.localStorage.getItem("custom-tabs-mock-v1")).toContain(
@@ -67,43 +69,40 @@ test("tabs are scoped per book and persist in localStorage", async () => {
 });
 
 test("lists left tabs before right tabs, each by order", async () => {
-  await createCustomTab(BOOK, newTab({ label: { en: "R1" }, position: "right" }));
-  await createCustomTab(BOOK, newTab({ label: { en: "L1" } }));
-  await createCustomTab(BOOK, newTab({ label: { en: "L2" } }));
+  seedTab({ label: { en: "R1" }, position: "right" });
+  seedTab({ label: { en: "L1" } });
+  seedTab({ label: { en: "L2" } });
 
   const tabs = await getCustomTabs(BOOK);
   expect(tabs.map((t) => t.label.en)).toEqual(["L1", "L2", "R1"]);
 });
 
-test("rejects duplicate and empty labels with a toast", async () => {
-  await createCustomTab(BOOK, newTab());
+test("rejects renaming to a duplicate or empty label with a toast", async () => {
+  seedTab();
+  const other = seedTab({ label: { en: "Other" } });
 
   expect(
-    await createCustomTab(BOOK, newTab({ label: { en: "vocabulary" } }))
+    await updateCustomTab(BOOK, other._id, { label: { en: "vocabulary" } })
   ).toBeNull();
-  expect(await createCustomTab(BOOK, newTab({ label: { en: "  " } }))).toBeNull();
+  expect(
+    await updateCustomTab(BOOK, other._id, { label: { en: "  " } })
+  ).toBeNull();
   expect(toast.error).toHaveBeenCalledWith(
     'A tab named "vocabulary" already exists'
   );
   expect(toast.error).toHaveBeenCalledWith("English label is required");
 
   // Same label in another book is fine
-  expect(await createCustomTab(OTHER_BOOK, newTab())).not.toBeNull();
-});
-
-test("limits custom tabs per sidebar", async () => {
-  for (let i = 0; i < MAX_CUSTOM_TABS_PER_SIDE; i++) {
-    await createCustomTab(BOOK, newTab({ label: { en: `Tab ${i}` } }));
-  }
-
-  expect(await createCustomTab(BOOK, newTab({ label: { en: "Extra" } }))).toBeNull();
+  const elsewhere = seedTab({ label: { en: "Other" } }, OTHER_BOOK);
   expect(
-    await createCustomTab(BOOK, newTab({ label: { en: "Extra" }, position: "right" }))
+    await updateCustomTab(OTHER_BOOK, elsewhere._id, {
+      label: { en: "Vocabulary" },
+    })
   ).not.toBeNull();
 });
 
 test("updates label partially and ignores server-managed fields", async () => {
-  const tab = await createCustomTab(BOOK, newTab());
+  const tab = seedTab();
 
   const updated = await updateCustomTab(BOOK, tab._id, {
     label: { ar: "جديد" },
@@ -119,8 +118,8 @@ test("updates label partially and ignores server-managed fields", async () => {
 });
 
 test("reorders tabs within a sidebar", async () => {
-  const a = await createCustomTab(BOOK, newTab({ label: { en: "A" } }));
-  const b = await createCustomTab(BOOK, newTab({ label: { en: "B" } }));
+  const a = seedTab({ label: { en: "A" } });
+  const b = seedTab({ label: { en: "B" } });
 
   await reorderCustomTabs(BOOK, { position: "left", ids: [b._id, a._id] });
   expect((await getCustomTabs(BOOK)).map((t) => t.label.en)).toEqual(["B", "A"]);
@@ -130,7 +129,7 @@ test("reorders tabs within a sidebar", async () => {
 });
 
 test("stores content per chapter", async () => {
-  const tab = await createCustomTab(BOOK, newTab());
+  const tab = seedTab();
   const items = [{ _id: "obj-1", type: "MCQ" }];
 
   await saveCustomTabItems("chapter-a", tab, items);
@@ -140,7 +139,7 @@ test("stores content per chapter", async () => {
 });
 
 test("mixed tabs return items in the enriching-contents shape", async () => {
-  const tab = await createCustomTab(BOOK, newTab({ contentType: "mixed" }));
+  const tab = seedTab({ contentType: "mixed" });
 
   await saveCustomTabItems("chapter-a", tab, [
     { _id: "1", type: "link", contentValue: "https://x.y", name: "x.y" },
@@ -152,7 +151,7 @@ test("mixed tabs return items in the enriching-contents shape", async () => {
 });
 
 test("delete removes the tab and its content in every chapter", async () => {
-  const tab = await createCustomTab(BOOK, newTab());
+  const tab = seedTab();
   await saveCustomTabItems("chapter-a", tab, [{ _id: "obj-1" }]);
 
   expect(await deleteCustomTab(BOOK, tab._id)).toBe(true);

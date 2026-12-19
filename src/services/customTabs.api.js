@@ -16,7 +16,6 @@ import { default as axios2 } from "../axios";
 import { tCustomTabs } from "../utils/customTabs.i18n";
 import {
   mockGetCustomTabs,
-  mockCreateCustomTab,
   mockUpdateCustomTab,
   mockReorderCustomTabs,
   mockDeleteCustomTab,
@@ -26,7 +25,6 @@ import {
 
 // Shared with the UI (and enforced by the mock like the backend should)
 export {
-  MAX_CUSTOM_TABS_PER_SIDE,
   CUSTOM_TAB_CONTENT_TYPES,
   CUSTOM_TAB_POSITIONS,
 } from "./mocks/customTabs.mock";
@@ -48,25 +46,6 @@ export const getCustomTabs = async (bookId) => {
   } catch (error) {
     showError(error);
     return [];
-  }
-};
-
-/**
- * @param {string} bookId
- * @param {{ label: {en: string, ar?: string}, icon?: string,
- *   contentType: "objects"|"mixed", position: "left"|"right",
- *   modes?: string[] }} body
- */
-export const createCustomTab = async (bookId, body) => {
-  try {
-    const tab = USE_CUSTOM_TABS_MOCK
-      ? await mockCreateCustomTab(bookId, body)
-      : (await axios2.post(`/books/${bookId}/custom-tabs`, body)).data;
-    toast.success(tCustomTabs("tabAdded"));
-    return tab;
-  } catch (error) {
-    showError(error);
-    return null;
   }
 };
 

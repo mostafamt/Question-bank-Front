@@ -377,26 +377,6 @@ const useStudioColumns = ({
     }
   }, [rightColumnsIds, rightColumns]);
 
-  // Open a column as soon as it exists, e.g. a custom tab that was just
-  // created and appears once the custom tabs query refetches
-  const [pendingColumn, setPendingColumn] = useState(null); // { side, id }
-
-  const openColumnWhenReady = useCallback((side, id) => {
-    setPendingColumn({ side, id });
-  }, []);
-
-  useEffect(() => {
-    if (!pendingColumn) return;
-
-    const columns = pendingColumn.side === "left" ? leftColumns : rightColumns;
-    const column = columns.find((col) => col.id === pendingColumn.id);
-    if (!column) return;
-
-    if (pendingColumn.side === "left") setActiveLeftTab(column);
-    else setActiveRightTab(column);
-    setPendingColumn(null);
-  }, [pendingColumn, leftColumns, rightColumns]);
-
   return {
     // Columns
     leftColumns,
@@ -411,7 +391,6 @@ const useStudioColumns = ({
     // Helpers
     navigateToBlock,
     setActivePage,
-    openColumnWhenReady,
   };
 };
 

@@ -19,7 +19,6 @@ import {
   MenuItem,
 } from "@mui/material";
 import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
-import AddIcon from "@mui/icons-material/Add";
 
 import PanelSheet from "./PanelSheet";
 import CustomTabMenu from "../../Book/CustomTabMenu/CustomTabMenu";
@@ -27,7 +26,6 @@ import useMinimizeOnNavigate from "../hooks/useMinimizeOnNavigate";
 import { getColumnIcon } from "../../../utils/book-icons";
 import { getTabLabel } from "../../../utils/tabFiltering";
 import { useStore } from "../../../store/store";
-import { useCustomTabsText } from "../../../utils/customTabs.i18n";
 
 // Styled via sx: MUI's own styles are injected after CSS modules and would
 // win (e.g. the action's 80px min-width overflows 5 tabs on a 375px phone).
@@ -108,13 +106,10 @@ const StudioMobileTabBar = ({
   setActiveRightTab,
   onImageLoad,
   navigationKey,
-  // Authors only: (position, onCreated) => void; adds "Add tab" under "More"
-  onAddTab,
   // Authors only: edit/move/hide/delete for custom tabs (CustomTabMenu)
   customTabActions,
 }) => {
   const language = useStore((s) => s.language);
-  const { t } = useCustomTabsText();
   const [openTab, setOpenTab] = React.useState(null); // { side, id } | null
   const [sheetOpen, setSheetOpen] = React.useState(false);
   const [moreAnchor, setMoreAnchor] = React.useState(null);
@@ -125,8 +120,7 @@ const StudioMobileTabBar = ({
     () => mergeTabs(leftColumns, rightColumns),
     [leftColumns, rightColumns]
   );
-  // "Add tab" lives in the More menu, so authors always get it
-  const hasMore = Boolean(onAddTab) || tabs.length > VISIBLE_TABS + 1;
+  const hasMore = tabs.length > VISIBLE_TABS + 1;
   const barTabs = hasMore ? tabs.slice(0, VISIBLE_TABS) : tabs;
   const moreTabs = hasMore ? tabs.slice(VISIBLE_TABS) : [];
 
@@ -161,16 +155,6 @@ const StudioMobileTabBar = ({
     if (!isActive(tab)) setActiveTabOf(tab.side, tab.column);
     setOpenTab({ side: tab.side, id: tab.column.id });
     setSheetOpen(true);
-  };
-
-  const onClickAddTab = () => {
-    setMoreAnchor(null);
-    // No side on phones: the dialog asks which panel. Show the new tab once
-    // it exists.
-    onAddTab(undefined, (tab) => {
-      setOpenTab({ side: tab.position, id: tab.key });
-      setSheetOpen(true);
-    });
   };
 
   const onClosePanel = () => {
@@ -260,14 +244,6 @@ const StudioMobileTabBar = ({
             <ListItemText>{getTabLabel(tab.column.label, language)}</ListItemText>
           </MenuItem>
         ))}
-        {onAddTab && (
-          <MenuItem onClick={onClickAddTab}>
-            <ListItemIcon>
-              <AddIcon color="primary" />
-            </ListItemIcon>
-            <ListItemText>{t("addTab")}</ListItemText>
-          </MenuItem>
-        )}
       </Menu>
 
       <PanelSheet

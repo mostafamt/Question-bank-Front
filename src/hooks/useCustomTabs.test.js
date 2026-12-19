@@ -2,7 +2,10 @@ import React from "react";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import useCustomTabs from "./useCustomTabs";
-import { resetCustomTabsMock } from "../services/mocks/customTabs.mock";
+import {
+  resetCustomTabsMock,
+  seedCustomTabsMock,
+} from "../services/mocks/customTabs.mock";
 
 jest.mock("react-toastify", () => ({
   toast: { success: jest.fn(), error: jest.fn() },
@@ -29,6 +32,8 @@ const tabBody = (en, position = "left") => ({
   position,
 });
 
+const seedTabs = (...bodies) => seedCustomTabsMock(BOOK, bodies);
+
 beforeEach(() => {
   resetCustomTabsMock();
 });
@@ -43,14 +48,9 @@ test("returns a stable empty list without a bookId", () => {
   expect(result.current.customTabs).toBe(first);
 });
 
-test("creates tabs and splits them by sidebar", async () => {
+test("splits tabs by sidebar", async () => {
+  seedTabs(tabBody("Left tab"), tabBody("Right tab", "right"));
   const { result } = renderUseCustomTabs();
-  await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-  await act(async () => {
-    await result.current.createTab(tabBody("Left tab"));
-    await result.current.createTab(tabBody("Right tab", "right"));
-  });
 
   await waitFor(() => expect(result.current.customTabs).toHaveLength(2));
   expect(result.current.leftCustomTabs.map((t) => t.label.en)).toEqual([
@@ -61,24 +61,22 @@ test("creates tabs and splits them by sidebar", async () => {
   ]);
 });
 
-test("createTab resolves to null when the request fails", async () => {
+test("updateTab resolves to null when the request fails", async () => {
+  const [tab] = seedTabs(tabBody("Name"));
   const { result } = renderUseCustomTabs();
 
-  let created;
+  let updated;
   await act(async () => {
-    created = await result.current.createTab(tabBody(""));
+    updated = await result.current.updateTab(tab._id, { label: { en: "" } });
   });
 
-  expect(created).toBeNull();
+  expect(updated).toBeNull();
 });
 
 test("moveTab reorders within a sidebar", async () => {
+  seedTabs(tabBody("A"), tabBody("B"));
   const { result } = renderUseCustomTabs();
 
-  await act(async () => {
-    await result.current.createTab(tabBody("A"));
-    await result.current.createTab(tabBody("B"));
-  });
   await waitFor(() => expect(result.current.leftCustomTabs).toHaveLength(2));
 
   const a = result.current.leftCustomTabs[0];
@@ -102,11 +100,9 @@ test("moveTab reorders within a sidebar", async () => {
 });
 
 test("updateTab and deleteTab refresh the list", async () => {
+  seedTabs(tabBody("Old name"));
   const { result } = renderUseCustomTabs();
 
-  await act(async () => {
-    await result.current.createTab(tabBody("Old name"));
-  });
   await waitFor(() => expect(result.current.customTabs).toHaveLength(1));
   const tab = result.current.customTabs[0];
 
